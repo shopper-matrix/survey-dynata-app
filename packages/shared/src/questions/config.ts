@@ -31,7 +31,19 @@ const stimuli = z.array(stimulusSchema).min(1).refine(uniqueIds, 'Stimulus ids m
  * question (for a grid source: rows with at least one non-exclusive answer). Exclusive options
  * ("none of these") are always shown.
  */
-export const pipeSchema = z.object({ question: z.string().min(1) });
+export const pipeSchema = z.object({
+  question: z.string().min(1),
+  /** Grid source only: keep the rows ticked in one of these columns (default: any column). */
+  columns: z.array(id).min(1).optional(),
+});
+
+/** A grid column; `onlyOneRow` and `implies` shape multi-answer grids (e.g. a brand funnel). */
+export const gridColumnSchema = optionSchema.extend({
+  /** At most one row may have this column, e.g. "buy most often". */
+  onlyOneRow: z.boolean().optional(),
+  /** Column ids this one presupposes; the respondent sees a hint if they are missing. */
+  implies: z.array(id).optional(),
+});
 
 // At least one option: piping can leave a single one on screen. Authoring requires two
 // (checked in survey-definition.ts).
@@ -43,9 +55,16 @@ const choice = z.object({
 
 const grid = z.object({
   rows: z.array(optionSchema).min(1).refine(uniqueIds, 'Row ids must be unique'),
-  columns: options,
+  columns: z.array(gridColumnSchema).min(2).refine(uniqueIds, 'Column ids must be unique'),
   randomizeRows: z.boolean().default(false),
   pipeFrom: pipeSchema.optional(),
+  /** Rows may stay empty; at least one row must be answered (unless `noneOption` is picked). */
+  optionalRows: z.boolean().default(false),
+  /**
+   * An extra choice below the grid that replaces all rows, e.g. "I decide spontaneously" in a
+   * ranking. Only with optionalRows.
+   */
+  noneOption: z.object({ label: text }).optional(),
 });
 
 const scaleEnds = { lowLabel: text, highLabel: text };

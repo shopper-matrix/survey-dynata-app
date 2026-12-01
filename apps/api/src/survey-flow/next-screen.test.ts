@@ -91,6 +91,30 @@ describe('walkSurvey', () => {
     expect(code(state({ Q1: { optionIds: ['none'] } }))).toBe('needs_assignment');
   });
 
+  it('pipes grid rows from one column only when the source names columns', () => {
+    const grid = question('G', {
+      type: 'grid_multi',
+      config: { rows: options('a', 'b', 'c'), columns: options('know', 'recent') },
+    });
+    const target = (columns?: string[]) =>
+      question('T', {
+        type: 'grid_single',
+        config: {
+          rows: options('a', 'b', 'c'),
+          columns: options('1', '2'),
+          pipeFrom: columns ? { question: 'G', columns } : { question: 'G' },
+        },
+      });
+    const answers = { G: { rows: { a: ['know'], b: ['know', 'recent'] } } };
+    const rows = (columns?: string[]) => {
+      const flow = { ...survey, blocks: [block('A', [grid, target(columns)])] };
+      const result = walkSurvey(flow, state(answers, { [BLOCK_ORDER_KEY]: ['A'] })).step;
+      return result.kind === 'screen' ? result.question.config.rows : result.kind;
+    };
+    expect(rows(['recent'])).toEqual(options('b'));
+    expect(rows()).toEqual(options('a', 'b'));
+  });
+
   it('applies display logic on earlier answers', () => {
     expect(code(state({ Q1: { optionIds: ['z'] }, Q2: { optionId: 'z' } }))).toBe('Q3');
     expect(code(state({ Q1: { optionIds: ['x'] }, Q2: { optionId: 'x' } }))).toBe(

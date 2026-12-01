@@ -76,6 +76,45 @@ describe('question components produce valid answers', () => {
     expect(valid()).toBe(true);
   });
 
+  it('grid multi: a one-row column moves, a missing presupposed column shows a hint', async () => {
+    const { result, valid } = setup('grid_multi', {
+      rows: opts('r1', 'r2'),
+      columns: [
+        { id: 'know', label: 'Know' },
+        { id: 'bought', label: 'Bought', implies: ['know'] },
+        { id: 'most', label: 'Most', onlyOneRow: true },
+      ],
+      optionalRows: true,
+    });
+    await userEvent.click(at(screen.getAllByRole('checkbox', { name: 'Bought' }), 0));
+    expect(screen.getByRole('status').textContent).toContain('“Know”');
+    await userEvent.click(at(screen.getAllByRole('checkbox', { name: 'Know' }), 0));
+    expect(screen.queryByRole('status')).toBeNull();
+    await userEvent.click(at(screen.getAllByRole('checkbox', { name: 'Most' }), 0));
+    await userEvent.click(at(screen.getAllByRole('checkbox', { name: 'Most' }), 1));
+    expect(result.value).toEqual({ rows: { r1: ['bought', 'know'], r2: ['most'] } });
+    expect(valid()).toBe(true);
+  });
+
+  it('grid single as a ranking with a none option', async () => {
+    const { result, valid } = setup('grid_single', {
+      rows: opts('r1', 'r2'),
+      columns: [
+        { id: '1', label: 'First', onlyOneRow: true },
+        { id: '2', label: 'Second', onlyOneRow: true },
+      ],
+      optionalRows: true,
+      noneOption: { label: 'Spontaneous' },
+    });
+    await userEvent.click(at(screen.getAllByRole('radio', { name: 'First' }), 0));
+    await userEvent.click(at(screen.getAllByRole('radio', { name: 'First' }), 1));
+    expect(result.value).toEqual({ rows: { r2: '1' } });
+    expect(valid()).toBe(true);
+    await userEvent.click(screen.getByLabelText('Spontaneous'));
+    expect(result.value).toEqual({ rows: {}, none: true });
+    expect(valid()).toBe(true);
+  });
+
   it('grid multi', async () => {
     const { valid } = setup('grid_multi', { rows: opts('r1'), columns: opts('1', '2') });
     await userEvent.click(screen.getByRole('checkbox', { name: 'Option 2' }));

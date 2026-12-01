@@ -24,8 +24,15 @@ function shuffle<T extends Item>(items: T[], seed: string): T[] {
   return [...randomFromText(seed).shuffle(regular), ...exclusive];
 }
 
-/** Ids picked in the source question (grids: rows with at least one non-exclusive answer). */
-function pipedIds(source: FlowQuestion | undefined, state: RespondentState): Set<string> {
+/**
+ * Ids picked in the source question. Grids: rows with at least one non-exclusive answer, or,
+ * with `columns`, rows ticked in one of those columns.
+ */
+function pipedIds(
+  source: FlowQuestion | undefined,
+  state: RespondentState,
+  columns?: string[],
+): Set<string> {
   if (!source) return new Set();
   const answer = state.answers.get(source.code);
   if (!answer) return new Set();
@@ -39,7 +46,9 @@ function pipedIds(source: FlowQuestion | undefined, state: RespondentState): Set
     return new Set(
       Object.entries(rows)
         .filter(([, value]) =>
-          (Array.isArray(value) ? value : [value]).some((v) => !exclusive.has(v)),
+          (Array.isArray(value) ? value : [value]).some((v) =>
+            columns ? columns.includes(v) : !exclusive.has(v),
+          ),
         )
         .map(([rowId]) => rowId),
     );
@@ -53,7 +62,7 @@ export function presentQuestion(
   questionsByCode: Map<string, FlowQuestion>,
 ): PresentResult {
   const { pipeFrom, randomize, randomizeRows, assignment, ...config } = question.config as {
-    pipeFrom?: { question: string };
+    pipeFrom?: { question: string; columns?: string[] };
     randomize?: boolean;
     randomizeRows?: boolean;
     assignment?: string;
@@ -62,7 +71,7 @@ export function presentQuestion(
   const listKey = question.type.startsWith('grid_') ? 'rows' : 'options';
 
   if (pipeFrom) {
-    const keep = pipedIds(questionsByCode.get(pipeFrom.question), state);
+    const keep = pipedIds(questionsByCode.get(pipeFrom.question), state, pipeFrom.columns);
     const items = (config[listKey] as Item[]).filter(
       (item) => item.exclusive === true || keep.has(item.id),
     );

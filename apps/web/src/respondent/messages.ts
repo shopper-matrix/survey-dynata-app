@@ -48,6 +48,8 @@ export const en = {
   notRedirected: 'Not taken back automatically?',
   progress: 'Survey progress',
   language: 'Language',
+  impliesHint: (column: string, missing: string[]) =>
+    `Note: you ticked “${column}” but not ${missing.map((m) => `“${m}”`).join(' and ')}. Please check.`,
   invalid: {
     single_choice: 'Please choose one answer.',
     multi_choice: 'Please choose at least one answer.',
@@ -113,6 +115,8 @@ export const de: Messages = {
   notRedirected: 'Nicht automatisch weitergeleitet?',
   progress: 'Fortschritt der Umfrage',
   language: 'Sprache',
+  impliesHint: (column: string, missing: string[]) =>
+    `Hinweis: Sie haben „${column}“ angekreuzt, aber nicht ${missing.map((m) => `„${m}“`).join(' und ')}. Bitte prüfen Sie das.`,
   invalid: {
     single_choice: 'Bitte wählen Sie eine Antwort aus.',
     multi_choice: 'Bitte wählen Sie mindestens eine Antwort aus.',

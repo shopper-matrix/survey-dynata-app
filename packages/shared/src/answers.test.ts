@@ -48,6 +48,32 @@ describe('answerSchema', () => {
     expect(valid('grid_multi', config, { rows: { r1: ['a', 'none'], r2: ['b'] } })).toBe(false);
   });
 
+  it('grids with optional rows, one-row columns and a none option', () => {
+    const funnel = {
+      rows: [
+        { id: 'r1', label: 'R1' },
+        { id: 'r2', label: 'R2' },
+      ],
+      columns: [
+        { id: 'know', label: 'Know' },
+        { id: 'most', label: 'Most', onlyOneRow: true },
+      ],
+      optionalRows: true,
+      noneOption: { label: 'Spontaneous' },
+    };
+    expect(valid('grid_multi', funnel, { rows: { r1: ['know', 'most'] } })).toBe(true);
+    expect(valid('grid_multi', funnel, { rows: { r1: ['most'], r2: ['most'] } })).toBe(false);
+    expect(valid('grid_multi', funnel, { rows: {} })).toBe(false);
+    expect(valid('grid_multi', funnel, { rows: {}, none: true })).toBe(true);
+    expect(valid('grid_multi', funnel, { rows: { r1: ['know'] }, none: true })).toBe(false);
+    expect(valid('grid_multi', funnel, { rows: { r3: ['know'] } })).toBe(false);
+    const ranking = { ...funnel, columns: funnel.columns.map((c) => ({ ...c, onlyOneRow: true })) };
+    expect(valid('grid_single', ranking, { rows: { r1: 'know', r2: 'most' } })).toBe(true);
+    expect(valid('grid_single', ranking, { rows: { r1: 'know', r2: 'know' } })).toBe(false);
+    const strict = { rows: funnel.rows, columns: funnel.columns };
+    expect(valid('grid_multi', strict, { rows: {}, none: true })).toBe(false);
+  });
+
   it('open text, number, rating: length and range', () => {
     expect(valid('open_text', { minLength: 2, maxLength: 5 }, { text: 'abc' })).toBe(true);
     expect(valid('open_text', { minLength: 2, maxLength: 5 }, { text: ' a ' })).toBe(false);
