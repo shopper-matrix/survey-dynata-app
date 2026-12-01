@@ -14,6 +14,7 @@ export interface FlowQuestion {
   /** Screening rules: the respondent is screened out when one matches after answering. */
   screenOutRules: Condition[];
   translations: QuestionTranslations;
+  leadBySplit: { assignment: string; texts: Record<string, string> } | null;
 }
 
 export interface FlowBlock {
@@ -58,6 +59,8 @@ export interface RespondentState {
 export interface PresentedQuestion {
   code: string;
   type: QuestionType;
+  /** Text above the question that depends on the respondent's split. */
+  lead?: string;
   text: string;
   config: Record<string, unknown>;
 }

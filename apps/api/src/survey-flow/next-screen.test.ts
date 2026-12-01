@@ -22,6 +22,7 @@ function question(code: string, overrides: Partial<FlowQuestion> = {}): FlowQues
     displayLogic: null,
     screenOutRules: [],
     translations: {},
+    leadBySplit: null,
     ...overrides,
   };
 }
@@ -113,6 +114,22 @@ describe('walkSurvey', () => {
     };
     expect(rows(['recent'])).toEqual(options('b'));
     expect(rows()).toEqual(options('a', 'b'));
+  });
+
+  it("shows the lead text of the respondent's split, translated when available", () => {
+    const lead = question('L', {
+      leadBySplit: { assignment: 'cell', texts: { A: 'Situation A', B: 'Situation B' } },
+      translations: { en: { labels: { 'lead.B': 'Situation B (EN)' } } },
+    });
+    const flow = { ...survey, blocks: [block('A', [lead])] };
+    const shown = (assignments: Record<string, unknown>, language: string | null = null) => {
+      const s = { ...state({}, { [BLOCK_ORDER_KEY]: ['A'], ...assignments }), language };
+      const result = walkSurvey(flow, s).step;
+      return result.kind === 'screen' ? result.question.lead : result.kind;
+    };
+    expect(shown({ cell: 'A' })).toBe('Situation A');
+    expect(shown({ cell: 'B' }, 'en')).toBe('Situation B (EN)');
+    expect(shown({})).toBe('needs_assignment');
   });
 
   it('applies display logic on earlier answers', () => {

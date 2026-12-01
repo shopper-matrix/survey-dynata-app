@@ -43,6 +43,13 @@ export const questionDefinitionSchema = z
     attentionAnswer: attentionAnswerSchema.optional(),
     /** Show the question only when this matches. */
     displayLogic: conditionSchema.optional(),
+    /**
+     * A lead text above the question that depends on the respondent's split, e.g. the
+     * shopping situation A or B. Translations: labels `lead.<value>`.
+     */
+    leadBySplit: z
+      .object({ assignment: code, texts: z.record(z.string(), z.string().min(1)) })
+      .optional(),
     /** End the survey as screen-out when this matches. */
     screenOut: conditionSchema.optional(),
     /** Programming notes for what the engine can't express yet. */
@@ -165,6 +172,25 @@ export const surveyDefinitionSchema = z
             code: 'custom',
             message: `${question.code}: pipes from unknown question ${config.pipeFrom.question}`,
           });
+        }
+        const lead = question.leadBySplit;
+        if (lead) {
+          const split = definition.assignments.find((a) => a.name === lead.assignment);
+          if (!split) {
+            ctx.addIssue({
+              code: 'custom',
+              message: `${question.code}: lead text uses unknown assignment ${lead.assignment}`,
+            });
+          } else {
+            for (const value of split.values) {
+              if (!(value in lead.texts)) {
+                ctx.addIssue({
+                  code: 'custom',
+                  message: `${question.code}: lead text missing for ${lead.assignment} = ${value}`,
+                });
+              }
+            }
+          }
         }
         if (config.assignment && !assignments.has(config.assignment)) {
           ctx.addIssue({

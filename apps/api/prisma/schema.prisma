@@ -158,6 +158,8 @@ model Question {
   /// Expected answer of an attention check: { row?, expected: optionIds } (quality-settings.ts).
   attentionAnswer  Json?
   displayLogic     Json?
+  /// Text shown above the question that depends on a split: { assignment, texts: { value: text } }.
+  leadBySplit      Json?
   /// Programming notes for what the engine cannot express yet.
   notes            String[]     @default([])
   /// Per language: { text, labels: { <option/row/item id or field>: label } }.

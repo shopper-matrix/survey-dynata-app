@@ -93,6 +93,19 @@ export function presentQuestion(
     config.stimuli = shown ? [shown] : [];
   }
 
+  let lead: string | undefined;
+  if (question.leadBySplit) {
+    const value = state.assignments[question.leadBySplit.assignment];
+    if (value === undefined) {
+      return { kind: 'needs_assignment', name: question.leadBySplit.assignment };
+    }
+    const key = Array.isArray(value) ? String(value[0]) : typeof value === 'string' ? value : '';
+    const own = state.language
+      ? question.translations[state.language]?.labels[`lead.${key}`]
+      : undefined;
+    lead = own ?? question.leadBySplit.texts[key];
+  }
+
   const translated = translateQuestion(
     question.text,
     config,
@@ -101,6 +114,11 @@ export function presentQuestion(
   );
   return {
     kind: 'question',
-    question: { code: question.code, type: question.type, ...translated },
+    question: {
+      code: question.code,
+      type: question.type,
+      ...(lead ? { lead } : {}),
+      ...translated,
+    },
   };
 }

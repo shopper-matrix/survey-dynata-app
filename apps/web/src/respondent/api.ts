@@ -14,6 +14,8 @@ export interface Welcome {
 export interface PresentedQuestion {
   code: string;
   type: string;
+  /** Text above the question that depends on the respondent's split. */
+  lead?: string;
   text: string;
   config: Record<string, unknown>;
 }

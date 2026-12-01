@@ -94,6 +94,11 @@ export function QuestionView({
         </PrimaryButton>
       }
     >
+      {question.lead ? (
+        <p className="mb-3 leading-relaxed whitespace-pre-line text-muted-foreground">
+          {question.lead}
+        </p>
+      ) : null}
       <h1
         id={headingId}
         ref={heading}

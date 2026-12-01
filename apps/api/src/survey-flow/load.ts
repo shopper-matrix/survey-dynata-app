@@ -7,7 +7,7 @@ import {
 } from '@survey-dynata/shared';
 import type { PrismaClient } from '@survey-dynata/shared/db/client';
 import { z } from 'zod';
-import type { FlowSurvey, RespondentState } from './types.js';
+import type { FlowQuestion, FlowSurvey, RespondentState } from './types.js';
 
 /** The main language first, then every language the survey has a translation for. */
 export function surveyLanguages(main: string, translations: unknown): string[] {
@@ -57,6 +57,7 @@ export async function loadFlowSurvey(db: PrismaClient, surveyId: string): Promis
           conditionSchema.parse(rule.condition),
         ),
         translations: questionTranslationsSchema.parse(question.translations),
+        leadBySplit: question.leadBySplit as FlowQuestion['leadBySplit'],
       })),
     })),
   };

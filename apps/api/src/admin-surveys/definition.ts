@@ -73,6 +73,13 @@ export async function exportDefinition(
         notes: question.notes,
         translations: question.translations as QuestionTranslations,
         ...condition(question.displayLogic),
+        ...(question.leadBySplit === null
+          ? {}
+          : {
+              leadBySplit: question.leadBySplit as NonNullable<
+                SurveyDefinitionInput['blocks'][number]['questions'][number]['leadBySplit']
+              >,
+            }),
         // The import format holds one screen-out condition per question.
         ...(question.screeningRules[0]
           ? { screenOut: question.screeningRules[0].condition as Condition }
