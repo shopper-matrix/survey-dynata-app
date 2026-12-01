@@ -208,40 +208,49 @@ export default function SurveyBuilderPage() {
         hidden={tab !== 'Questions'}
         className="mt-6 grid gap-6"
       >
-        {editing ? (
-          <QuestionEditor
-            key={editing.code ?? `new-${editing.blockCode}`}
-            question={editingQuestion}
-            blockCode={editing.blockCode}
-            blockCodes={blocks.map((b) => b.code)}
-            language={definition.survey.language}
-            canEdit={canEdit}
-            onSave={saveQuestion}
-            {...(editing.code
-              ? {
-                  onDelete: async () => {
-                    const code = editing.code ?? '';
-                    if (
-                      await apply(() =>
-                        withConfirmation((confirm) => adminApi.deleteQuestion(id, code, confirm)),
-                      )
-                    ) {
-                      setEditing(null);
-                    }
-                  },
-                }
-              : {})}
-            onClose={() => {
-              setEditing(null);
-            }}
-          />
-        ) : null}
-
         <QuestionList
           blocks={blocks}
+          quotas={definition.quotas}
+          editing={editing}
+          editor={
+            editing ? (
+              <QuestionEditor
+                key={editing.code ?? `new-${editing.blockCode}`}
+                question={editingQuestion}
+                blockCode={editing.blockCode}
+                blockCodes={blocks.map((b) => b.code)}
+                language={definition.survey.language}
+                canEdit={canEdit}
+                onSave={saveQuestion}
+                {...(editing.code
+                  ? {
+                      onDelete: async () => {
+                        const code = editing.code ?? '';
+                        if (
+                          await apply(() =>
+                            withConfirmation((confirm) =>
+                              adminApi.deleteQuestion(id, code, confirm),
+                            ),
+                          )
+                        ) {
+                          setEditing(null);
+                        }
+                      },
+                    }
+                  : {})}
+                onClose={() => {
+                  setEditing(null);
+                }}
+              />
+            ) : null
+          }
           canEdit={canEdit}
           selected={editing?.code ?? null}
           onSelect={(code) => {
+            if (editing?.code === code) {
+              setEditing(null);
+              return;
+            }
             const block = blocks.find((b) => b.questions.some((q) => q.code === code));
             setEditing({ blockCode: block?.code ?? '', code });
           }}

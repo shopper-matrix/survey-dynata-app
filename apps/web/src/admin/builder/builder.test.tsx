@@ -32,6 +32,24 @@ describe('survey builder (DSA-603)', () => {
     });
   });
 
+  it('opens the editor right below the clicked question and closes it on a second click', async () => {
+    stubAdminApi({
+      'GET /me': () => ({ body: { email: 'e@x.test', role: 'editor' } }),
+      'GET /surveys/s1': () => ({ body: details() }),
+    });
+    renderBuilder();
+    const q1 = await screen.findByRole('button', { name: /Q1\s*Erste Frage/ });
+    expect(within(q1).getByText('→ affects quota „Frauen“')).toBeDefined();
+    await userEvent.click(q1);
+    const editor = screen.getByRole('region', { name: 'Edit Q1' });
+    const q2 = screen.getByRole('button', { name: /Q2\s*Zweite Frage/ });
+    // DOCUMENT_POSITION_FOLLOWING: the editor sits between Q1 and Q2.
+    expect(q1.compareDocumentPosition(editor) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(editor.compareDocumentPosition(q2) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    await userEvent.click(q1);
+    expect(screen.queryByRole('region', { name: 'Edit Q1' })).toBeNull();
+  });
+
   it('shows problems and blocks saving while the question is invalid', async () => {
     stubAdminApi({
       'GET /me': () => ({ body: { email: 'e@x.test', role: 'editor' } }),
