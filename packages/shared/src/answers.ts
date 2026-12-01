@@ -272,6 +272,15 @@ export function answerSchema(type: QuestionType, rawConfig: unknown): z.ZodType 
       });
     }
 
+    case 'group_naming': {
+      // The presented config carries the respondent's groups (see the flow engine).
+      const { maxLength } = parseQuestionConfig(type, rawConfig);
+      const groups = (rawConfig as { groups?: unknown[] }).groups ?? [];
+      return z.strictObject({
+        names: z.array(z.string().max(maxLength)).length(groups.length),
+      });
+    }
+
     case 'timed_exposure': {
       const { stimuli, options } = parseQuestionConfig(type, rawConfig);
       return z.strictObject({

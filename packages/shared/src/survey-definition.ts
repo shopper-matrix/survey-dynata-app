@@ -192,6 +192,18 @@ export const surveyDefinitionSchema = z
             }
           }
         }
+        if (question.type === 'group_naming') {
+          const source = questions.find(
+            (other) => other.code === (question.config as { source: string }).source,
+          );
+          const axes = source?.config as { xAxis?: unknown } | undefined;
+          if (source?.type !== 'mapping' || axes?.xAxis !== undefined) {
+            ctx.addIssue({
+              code: 'custom',
+              message: `${question.code}: source must be a sorting map (mapping without axes)`,
+            });
+          }
+        }
         if (config.assignment && !assignments.has(config.assignment)) {
           ctx.addIssue({
             code: 'custom',

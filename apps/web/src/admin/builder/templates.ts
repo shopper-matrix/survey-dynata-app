@@ -34,6 +34,7 @@ export const QUESTION_TYPES = [
   'click_map',
   'paired_comparison',
   'timed_exposure',
+  'group_naming',
   'info',
 ] as const;
 
@@ -52,6 +53,7 @@ export const TEMPLATES: Record<QuestionTypeName, Record<string, unknown>> = {
   maxdiff: { items, itemsPerSet: 3, sets: [['a', 'b', 'c']] },
   constant_sum: { options, total: 10 },
   mapping: { stimuli: items, xAxis: { left: 'Left', right: 'Right' }, mobile: 'sliders' },
+  group_naming: { source: 'E1', maxGroups: 6 },
   click_map: {
     imageUrl: '/demo/store-layout.svg',
     imageAlt: 'Store floor plan',

@@ -412,3 +412,51 @@ export function TimedExposure(props: QuestionProps) {
     </>
   );
 }
+
+/** Names for the groups the respondent formed earlier: each group with its items, then a field. */
+export function GroupNaming({ question, value, onChange, t }: QuestionProps) {
+  const groups = field<string[][]>(question, 'groups');
+  const maxLength = field<number | undefined>(question, 'maxLength') ?? 80;
+  const names = (value?.names ?? groups.map(() => '')) as string[];
+
+  // Names are optional: start with empty names so "Next" works without typing.
+  useEffect(() => {
+    if (value === undefined) onChange({ names: groups.map(() => '') });
+  }, [value, groups, onChange]);
+
+  return (
+    <div className="grid gap-4">
+      {groups.map((items, index) => {
+        const id = `${question.code}-g${String(index)}`;
+        return (
+          <div key={id} className="rounded-lg border p-3">
+            <p className="text-sm font-medium text-muted-foreground">{t.group(index + 1)}</p>
+            <ul className="mt-2 flex flex-wrap gap-2">
+              {items.map((item) => (
+                <li key={item} className="rounded-md bg-muted px-2 py-1 text-sm">
+                  {item}
+                </li>
+              ))}
+            </ul>
+            <label htmlFor={id} className="mt-3 block text-sm font-medium">
+              {t.groupName(index + 1)}
+            </label>
+            <Input
+              id={id}
+              type="text"
+              maxLength={maxLength}
+              value={names[index] ?? ''}
+              onChange={(event) => {
+                const next = groups.map((_, i) => names[i] ?? '');
+                next[index] = event.target.value;
+                onChange({ names: next });
+              }}
+              className="mt-1 h-11"
+            />
+          </div>
+        );
+      })}
+      <p className="text-sm text-muted-foreground">{t.groupNameOptional}</p>
+    </div>
+  );
+}

@@ -38,6 +38,7 @@ enum QuestionType {
   click_map
   paired_comparison
   timed_exposure
+  group_naming
 }
 
 enum ScreeningAction {

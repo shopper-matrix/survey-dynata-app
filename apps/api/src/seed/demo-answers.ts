@@ -155,6 +155,9 @@ export function answerFor(question: DemoQuestion, ctx: AnswerContext): AnswerVal
       };
     }
 
+    case 'group_naming':
+      return { names: [] };
+
     case 'timed_exposure': {
       const { options } = parseQuestionConfig('timed_exposure', question.config);
       return { stimulusId: ctx.packVariant, optionId: rng.pick(ids(options)) };

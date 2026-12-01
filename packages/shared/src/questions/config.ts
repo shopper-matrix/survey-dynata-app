@@ -199,6 +199,17 @@ export const questionConfigSchemas = {
     options,
     assignment: z.string().min(1).optional(),
   }),
+
+  /**
+   * Shows the groups the respondent formed in an earlier sorting map (`source`, a mapping
+   * without axes) and asks for a name per group. `maxGroups` sizes the export (one column per
+   * group); names may stay empty.
+   */
+  group_naming: z.object({
+    source: z.string().min(1),
+    maxGroups: z.int().min(1).max(20).default(6),
+    maxLength: z.int().min(1).max(500).default(80),
+  }),
 } satisfies Record<QuestionType, z.ZodType>;
 
 export type QuestionConfig<T extends QuestionType> = z.infer<(typeof questionConfigSchemas)[T]>;

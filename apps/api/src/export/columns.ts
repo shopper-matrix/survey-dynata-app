@@ -358,6 +358,20 @@ function questionColumns(q: ExportQuestion): Column[] {
         ),
       );
     }
+    case 'group_naming': {
+      const count = typeof c.maxGroups === 'number' ? c.maxGroups : 6;
+      return Array.from({ length: count }, (_, index): Column => ({
+        name: `${q.code}_G${String(index + 1)}`,
+        label: `${q.text}: group ${String(index + 1)}`,
+        kind: 'string',
+        width: STRING_WIDTH,
+        value: (row) => {
+          const names = answer(row)?.names;
+          const name: unknown = Array.isArray(names) ? (names as unknown[])[index] : undefined;
+          return typeof name === 'string' && name.trim() ? name : null;
+        },
+      }));
+    }
     case 'timed_exposure': {
       const stimuli = c.stimuli ?? [];
       return [

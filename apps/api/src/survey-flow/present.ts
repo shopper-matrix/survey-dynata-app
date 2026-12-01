@@ -82,6 +82,20 @@ export function presentQuestion(
     config[listKey] = shuffle(config[listKey] as Item[], seed);
   }
 
+  if (question.type === 'group_naming') {
+    const sourceCode = config.source as string;
+    const source = questionsByCode.get(sourceCode);
+    const groups = (state.answers.get(sourceCode)?.groups ?? []) as string[][];
+    const labels = new Map(
+      ((source?.config.stimuli as (Item & { label: string })[] | undefined) ?? []).map((s) => [
+        s.id,
+        s.label,
+      ]),
+    );
+    if (groups.length === 0) return { kind: 'empty' };
+    config.groups = groups.map((group) => group.map((id) => labels.get(id) ?? id));
+  }
+
   if (question.type === 'timed_exposure') {
     const stimuli = config.stimuli as Item[];
     let shown = stimuli[0];

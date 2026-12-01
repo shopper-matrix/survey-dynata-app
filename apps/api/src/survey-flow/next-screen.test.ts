@@ -132,6 +132,20 @@ describe('walkSurvey', () => {
     expect(shown({})).toBe('needs_assignment');
   });
 
+  it('shows the groups of the sorting map for naming, skipped without groups', () => {
+    const sorting = question('S', {
+      type: 'mapping',
+      config: { stimuli: options('a', 'b', 'c'), mobile: 'sorting' },
+    });
+    const naming = question('N', { type: 'group_naming', config: { source: 'S' } });
+    const flow = { ...survey, blocks: [block('A', [sorting, naming])] };
+    const at = (answers: Record<string, AnswerValue>) =>
+      walkSurvey(flow, state(answers, { [BLOCK_ORDER_KEY]: ['A'] })).step;
+    const shown = at({ S: { groups: [['a', 'c'], ['b']] } });
+    expect(shown.kind === 'screen' && shown.question.config.groups).toEqual([['A', 'C'], ['B']]);
+    expect(at({ S: { positions: {} } }).kind).toBe('done');
+  });
+
   it('applies display logic on earlier answers', () => {
     expect(code(state({ Q1: { optionIds: ['z'] }, Q2: { optionId: 'z' } }))).toBe('Q3');
     expect(code(state({ Q1: { optionIds: ['x'] }, Q2: { optionId: 'x' } }))).toBe(

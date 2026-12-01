@@ -115,6 +115,18 @@ describe('question components produce valid answers', () => {
     expect(valid()).toBe(true);
   });
 
+  it('group naming shows each group with its items and starts with empty names', async () => {
+    const { result, valid } = setup('group_naming', {
+      source: 'E1',
+      groups: [['Snickers', 'Twix'], ['Corny']],
+    });
+    expect(screen.getByText('Twix')).toBeDefined();
+    expect(result.value).toEqual({ names: ['', ''] });
+    await userEvent.type(screen.getByLabelText('Name for group 2'), 'Müsli');
+    expect(result.value).toEqual({ names: ['', 'Müsli'] });
+    expect(valid()).toBe(true);
+  });
+
   it('grid multi', async () => {
     const { valid } = setup('grid_multi', { rows: opts('r1'), columns: opts('1', '2') });
     await userEvent.click(screen.getByRole('checkbox', { name: 'Option 2' }));

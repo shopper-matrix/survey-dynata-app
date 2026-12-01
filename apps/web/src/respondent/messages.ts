@@ -48,6 +48,8 @@ export const en = {
   notRedirected: 'Not taken back automatically?',
   progress: 'Survey progress',
   language: 'Language',
+  groupName: (n: number) => `Name for group ${String(n)}`,
+  groupNameOptional: 'If no name comes to mind, leave the field empty.',
   impliesHint: (column: string, missing: string[]) =>
     `Note: you ticked “${column}” but not ${missing.map((m) => `“${m}”`).join(' and ')}. Please check.`,
   invalid: {
@@ -115,6 +117,8 @@ export const de: Messages = {
   notRedirected: 'Nicht automatisch weitergeleitet?',
   progress: 'Fortschritt der Umfrage',
   language: 'Sprache',
+  groupName: (n: number) => `Name für Gruppe ${String(n)}`,
+  groupNameOptional: 'Wenn Ihnen kein Name einfällt, lassen Sie das Feld leer.',
   impliesHint: (column: string, missing: string[]) =>
     `Hinweis: Sie haben „${column}“ angekreuzt, aber nicht ${missing.map((m) => `„${m}“`).join(' und ')}. Bitte prüfen Sie das.`,
   invalid: {

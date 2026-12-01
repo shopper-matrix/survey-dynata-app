@@ -4,6 +4,7 @@ import { GridMulti, GridSingle } from './GridQuestions';
 import {
   ClickMap,
   ConstantSum,
+  GroupNaming,
   Info,
   Mapping,
   MaxDiff,
@@ -30,6 +31,7 @@ const components: Record<string, ComponentType<QuestionProps>> = {
   click_map: ClickMap,
   paired_comparison: PairedComparison,
   timed_exposure: TimedExposure,
+  group_naming: GroupNaming,
 };
 
 /** Shows the component for the question's type. */

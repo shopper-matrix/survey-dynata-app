@@ -74,6 +74,13 @@ describe('answerSchema', () => {
     expect(valid('grid_multi', strict, { rows: {}, none: true })).toBe(false);
   });
 
+  it('group naming: one name per shown group, names may be empty', () => {
+    const config = { source: 'E1', groups: [['A'], ['B', 'C']], maxLength: 5 };
+    expect(valid('group_naming', config, { names: ['Süß', ''] })).toBe(true);
+    expect(valid('group_naming', config, { names: ['Süß'] })).toBe(false);
+    expect(valid('group_naming', config, { names: ['Viel zu lang', ''] })).toBe(false);
+  });
+
   it('open text, number, rating: length and range', () => {
     expect(valid('open_text', { minLength: 2, maxLength: 5 }, { text: 'abc' })).toBe(true);
     expect(valid('open_text', { minLength: 2, maxLength: 5 }, { text: ' a ' })).toBe(false);
