@@ -137,8 +137,10 @@ function NoneOption({
 }
 
 function Table({ columns, children }: { columns: Item[]; children: ReactNode }) {
+  // Slanted headers lean to the right: leave room so the last ones are not cut off.
+  const room = columns.length >= SLANTED_FROM ? 'sm:pr-24' : '';
   return (
-    <div className={`grid gap-4 sm:gap-0 ${TABLE}`}>
+    <div className={`grid gap-4 sm:gap-0 ${TABLE} ${room}`}>
       <Header columns={columns} />
       {children}
     </div>
