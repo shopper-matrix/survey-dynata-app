@@ -114,6 +114,28 @@ function pipeIds(
   return keep;
 }
 
+/**
+ * Fills `{{top:A7}}` (or `{{top:A7|fallback}}`) with the label of the grid row answered with
+ * the earliest column in A7, e.g. the bar type bought most often (ties: random, stable).
+ */
+function fillPlaceholders(
+  text: string,
+  state: RespondentState,
+  questionsByCode: Map<string, FlowQuestion>,
+  seed: string,
+): string {
+  return text.replace(
+    /\{\{top:([^}|]+)(?:\|([^}]*))?\}\}/g,
+    (_, code: string, fallback?: string) => {
+      const source = questionsByCode.get(code);
+      const [rowId] = topRows(source, state, 1, `${seed}:${code}`);
+      const rows = (source?.config.rows as (Item & { label?: string })[] | undefined) ?? [];
+      const label = rows.find((row) => row.id === rowId)?.label;
+      return label ?? fallback ?? '';
+    },
+  );
+}
+
 export function presentQuestion(
   question: FlowQuestion,
   state: RespondentState,
@@ -197,6 +219,8 @@ export function presentQuestion(
     question.translations,
     state.language,
   );
+  translated.text = fillPlaceholders(translated.text, state, questionsByCode, seed);
+  if (lead) lead = fillPlaceholders(lead, state, questionsByCode, seed);
   return {
     kind: 'question',
     question: {

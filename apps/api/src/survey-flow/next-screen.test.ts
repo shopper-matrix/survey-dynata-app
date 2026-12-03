@@ -255,6 +255,29 @@ describe('walkSurvey', () => {
     expect(rows).toContain('s3');
   });
 
+  it('fills {{top:…}} with the row answered with the earliest column', () => {
+    const freq = question('A7', {
+      type: 'grid_single',
+      config: {
+        rows: [
+          { id: '1', label: 'Schokoriegel' },
+          { id: '5', label: 'Proteinriegel' },
+        ],
+        columns: options('weekly', 'monthly'),
+      },
+    });
+    const usual = question('B10', { text: 'Ihr üblicher {{top:A7|Riegel}} fehlt.' });
+    const flow = { ...survey, blocks: [block('A', [freq, usual])] };
+    const text = (answers: Record<string, AnswerValue>) => {
+      const result = walkSurvey(flow, state(answers, { [BLOCK_ORDER_KEY]: ['A'] })).step;
+      return result.kind === 'screen' ? result.question.text : result.kind;
+    };
+    expect(text({ A7: { rows: { '1': 'monthly', '5': 'weekly' } } })).toBe(
+      'Ihr üblicher Proteinriegel fehlt.',
+    );
+    expect(text({ A7: { rows: {} } })).toBe('Ihr üblicher Riegel fehlt.');
+  });
+
   it('applies display logic on earlier answers', () => {
     expect(code(state({ Q1: { optionIds: ['z'] }, Q2: { optionId: 'z' } }))).toBe('Q3');
     expect(code(state({ Q1: { optionIds: ['x'] }, Q2: { optionId: 'x' } }))).toBe(
