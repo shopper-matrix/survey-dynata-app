@@ -1,7 +1,14 @@
-# Routes one domain to one app stack (compose project name as argument): API routes to its API
-# container, everything else to its web container (the built frontend).
+# Routes one domain to one app stack (compose project name as argument): survey pictures from the
+# stack's media folder, API routes to its API container, everything else to its web container.
 (app) {
 	encode zstd gzip
+
+	# Survey pictures from <stack dir>/media (deploy/push-media.sh).
+	handle_path /media/* {
+		root * /media/{args[0]}
+		header Cache-Control "public, max-age=86400"
+		file_server
+	}
 
 	@api path /api/* /s/* /mock-dynata/* /health
 	handle @api {

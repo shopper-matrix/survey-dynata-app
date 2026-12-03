@@ -18,6 +18,9 @@ services:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy-data:/data
       - caddy-config:/config
+      # Survey pictures per stack, uploaded with deploy/push-media.sh (never in git).
+      - /opt/survey/media:/media/survey:ro
+      - /opt/survey-staging/media:/media/survey-staging:ro
     networks:
       - edge
 

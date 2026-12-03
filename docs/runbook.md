@@ -134,6 +134,20 @@ down (set up once, free plan of UptimeRobot or similar):
 When an alert comes: `curl https://SITE_DOMAIN/health`, then "Looking around" below; a bad
 release is fixed with "Rollback". Error tracking (Sentry) is not set up yet.
 
+## Survey pictures
+
+Pictures (packshots, logos, shelf images) are client content and never go into git. Keep the
+originals under `private/`, then upload the web-ready files to the stack's media folder; the
+edge proxy serves `<stack dir>/media/…` at `https://<domain>/media/…`:
+
+```sh
+bash deploy/push-media.sh private/media root@<server> /opt/survey-staging   # or /opt/survey
+```
+
+Questions reference them as `/media/<survey>/<file>`. Existing files are replaced, nothing is
+deleted. The media mounts live in `deploy/edge/compose.yaml`; after changing them restart the
+edge proxy (a production deploy does that).
+
 ## Pausing a live survey
 
 Admin → the survey → **Pause survey** (DSA-309). Respondents already in the survey may finish;
