@@ -161,6 +161,8 @@ model Question {
   displayLogic     Json?
   /// Text shown above the question that depends on a split: { assignment, texts: { value: text } }.
   leadBySplit      Json?
+  /// Picture and/or text kept next to the question (e.g. shelf variants, a packshot), optionally per split.
+  panel            Json?
   /// Programming notes for what the engine cannot express yet.
   notes            String[]     @default([])
   /// Per language: { text, labels: { <option/row/item id or field>: label } }.

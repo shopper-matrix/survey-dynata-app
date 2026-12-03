@@ -82,6 +82,7 @@ export async function importSurvey(
         translations: json(question.translations),
         ...(question.displayLogic ? { displayLogic: json(question.displayLogic) } : {}),
         ...(question.leadBySplit ? { leadBySplit: json(question.leadBySplit) } : {}),
+        ...(question.panel ? { panel: json(question.panel) } : {}),
       })),
     ),
   });

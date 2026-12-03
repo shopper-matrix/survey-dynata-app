@@ -1,6 +1,6 @@
 import { chosenIds, translateQuestion } from '@survey-dynata/shared';
 import { randomFromText } from '../lib/random.js';
-import type { FlowQuestion, PresentedQuestion, RespondentState } from './types.js';
+import type { FlowQuestion, PanelContent, PresentedQuestion, RespondentState } from './types.js';
 
 // Turns a stored question into what one respondent sees: piping filters the options or rows,
 // randomisation shuffles them (the same way on every reload), split cells pick the stimulus.
@@ -120,6 +120,17 @@ export function presentQuestion(
     lead = own ?? question.leadBySplit.texts[key];
   }
 
+  let panel: PanelContent | undefined;
+  if (question.panel) {
+    const { bySplit, ...fixed } = question.panel;
+    panel = fixed;
+    if (bySplit) {
+      const value = state.assignments[bySplit.assignment];
+      if (value === undefined) return { kind: 'needs_assignment', name: bySplit.assignment };
+      panel = { ...fixed, ...bySplit.variants[typeof value === 'string' ? value : ''] };
+    }
+  }
+
   const translated = translateQuestion(
     question.text,
     config,
@@ -132,6 +143,7 @@ export function presentQuestion(
       code: question.code,
       type: question.type,
       ...(lead ? { lead } : {}),
+      ...(panel ? { panel } : {}),
       ...translated,
     },
   };

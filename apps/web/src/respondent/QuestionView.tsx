@@ -73,9 +73,13 @@ export function QuestionView({
     value !== undefined &&
     answerSchema(question.type as never, question.config).safeParse(value).success;
   const message = showError && !valid ? invalidMessage(question.type, t) : error;
+  const { panel } = question;
+  const columns = (question.config.columns as unknown[] | undefined)?.length ?? 0;
+  const wide = panel !== undefined || columns >= 5;
 
   return (
     <SurveyLayout
+      wide={wide}
       aside={aside}
       progress={progress}
       progressLabel={t.progress}
@@ -94,33 +98,38 @@ export function QuestionView({
         </PrimaryButton>
       }
     >
-      {question.lead ? (
-        <p className="mb-3 leading-relaxed whitespace-pre-line text-muted-foreground">
-          {question.lead}
-        </p>
-      ) : null}
-      <h1
-        id={headingId}
-        ref={heading}
-        tabIndex={-1}
-        className="text-lg leading-snug font-semibold outline-none sm:text-xl"
-      >
-        {question.text}
-      </h1>
-      <div className="mt-6">
-        <QuestionRenderer
-          question={question}
-          value={value}
-          onChange={(next, nextMeta) => {
-            setValue(next);
-            if (nextMeta) setMeta(nextMeta);
-          }}
-          labelledBy={headingId}
-          describedBy={message ? errorId : undefined}
-          t={t}
-        />
+      <div className={panel ? 'grid gap-6 md:grid-cols-2 md:items-start md:gap-10' : ''}>
+        {panel ? <QuestionPanel panel={panel} /> : null}
+        <div>
+          {question.lead ? (
+            <p className="mb-3 leading-relaxed whitespace-pre-line text-muted-foreground">
+              {question.lead}
+            </p>
+          ) : null}
+          <h1
+            id={headingId}
+            ref={heading}
+            tabIndex={-1}
+            className="text-lg leading-snug font-semibold outline-none sm:text-xl"
+          >
+            {question.text}
+          </h1>
+          <div className="mt-6">
+            <QuestionRenderer
+              question={question}
+              value={value}
+              onChange={(next, nextMeta) => {
+                setValue(next);
+                if (nextMeta) setMeta(nextMeta);
+              }}
+              labelledBy={headingId}
+              describedBy={message ? errorId : undefined}
+              t={t}
+            />
+          </div>
+          {message ? <ErrorMessage id={errorId}>{message}</ErrorMessage> : null}
+        </div>
       </div>
-      {message ? <ErrorMessage id={errorId}>{message}</ErrorMessage> : null}
       {/* Honeypot (DSA-502): off-screen and skipped by keyboard and screen readers. */}
       <div aria-hidden="true" className="absolute -left-[9999px] h-px w-px overflow-hidden">
         <label>
@@ -138,5 +147,23 @@ export function QuestionView({
         </label>
       </div>
     </SurveyLayout>
+  );
+}
+
+/** Picture and/or text that stays next to the question (above it on phones). */
+function QuestionPanel({ panel }: { panel: NonNullable<PresentedQuestion['panel']> }) {
+  return (
+    <aside className="grid gap-4 rounded-xl border-2 bg-muted/30 p-4 md:sticky md:top-6">
+      {panel.imageUrl ? (
+        <img
+          src={panel.imageUrl}
+          alt={panel.imageAlt ?? ''}
+          className="max-h-[60svh] w-full rounded-lg object-contain"
+        />
+      ) : null}
+      {panel.text ? (
+        <p className="text-base leading-relaxed whitespace-pre-line">{panel.text}</p>
+      ) : null}
+    </aside>
   );
 }

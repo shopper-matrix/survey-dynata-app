@@ -8,6 +8,10 @@ import {
   type SurveyTranslations,
 } from '@survey-dynata/shared';
 import type { Prisma } from '@survey-dynata/shared/db/client';
+
+type PanelInput = NonNullable<
+  SurveyDefinitionInput['blocks'][number]['questions'][number]['panel']
+>;
 import type { z } from 'zod';
 
 // A stored survey in the import format, so every admin change can be checked with the same
@@ -73,6 +77,7 @@ export async function exportDefinition(
         notes: question.notes,
         translations: question.translations as QuestionTranslations,
         ...condition(question.displayLogic),
+        ...(question.panel === null ? {} : { panel: question.panel as PanelInput }),
         ...(question.leadBySplit === null
           ? {}
           : {

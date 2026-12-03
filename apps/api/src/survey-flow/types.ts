@@ -15,6 +15,17 @@ export interface FlowQuestion {
   screenOutRules: Condition[];
   translations: QuestionTranslations;
   leadBySplit: { assignment: string; texts: Record<string, string> } | null;
+  panel: Panel | null;
+}
+
+export interface PanelContent {
+  text?: string;
+  imageUrl?: string;
+  imageAlt?: string;
+}
+
+export interface Panel extends PanelContent {
+  bySplit?: { assignment: string; variants: Record<string, PanelContent> };
 }
 
 export interface FlowBlock {
@@ -61,6 +72,8 @@ export interface PresentedQuestion {
   type: QuestionType;
   /** Text above the question that depends on the respondent's split. */
   lead?: string;
+  /** Picture and/or text kept next to the question. */
+  panel?: PanelContent;
   text: string;
   config: Record<string, unknown>;
 }

@@ -16,6 +16,8 @@ export interface PresentedQuestion {
   type: string;
   /** Text above the question that depends on the respondent's split. */
   lead?: string;
+  /** Picture and/or text kept next to the question. */
+  panel?: { text?: string; imageUrl?: string; imageAlt?: string };
   text: string;
   config: Record<string, unknown>;
 }

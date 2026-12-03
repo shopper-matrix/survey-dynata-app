@@ -23,6 +23,7 @@ function question(code: string, overrides: Partial<FlowQuestion> = {}): FlowQues
     screenOutRules: [],
     translations: {},
     leadBySplit: null,
+    panel: null,
     ...overrides,
   };
 }
@@ -144,6 +145,24 @@ describe('walkSurvey', () => {
     const shown = at({ S: { groups: [['a', 'c'], ['b']] } });
     expect(shown.kind === 'screen' && shown.question.config.groups).toEqual([['A', 'C'], ['B']]);
     expect(at({ S: { positions: {} } }).kind).toBe('done');
+  });
+
+  it('keeps a panel next to the question, picked by split when it varies', () => {
+    const shelf = question('P', {
+      panel: {
+        text: 'Shelf variants',
+        bySplit: { assignment: 'cell', variants: { A: { imageUrl: '/a.webp' }, B: {} } },
+      },
+    });
+    const flow = { ...survey, blocks: [block('A', [shelf])] };
+    const panel = (assignments: Record<string, unknown>) => {
+      const s = state({}, { [BLOCK_ORDER_KEY]: ['A'], ...assignments });
+      const result = walkSurvey(flow, s).step;
+      return result.kind === 'screen' ? result.question.panel : result.kind;
+    };
+    expect(panel({ cell: 'A' })).toEqual({ text: 'Shelf variants', imageUrl: '/a.webp' });
+    expect(panel({ cell: 'B' })).toEqual({ text: 'Shelf variants' });
+    expect(panel({})).toBe('needs_assignment');
   });
 
   it('applies display logic on earlier answers', () => {

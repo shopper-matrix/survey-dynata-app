@@ -58,6 +58,7 @@ export async function loadFlowSurvey(db: PrismaClient, surveyId: string): Promis
         ),
         translations: questionTranslationsSchema.parse(question.translations),
         leadBySplit: question.leadBySplit as FlowQuestion['leadBySplit'],
+        panel: question.panel as FlowQuestion['panel'],
       })),
     })),
   };

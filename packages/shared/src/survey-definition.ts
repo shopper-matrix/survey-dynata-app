@@ -19,6 +19,20 @@ import { questionTranslationsSchema, surveyTranslationsSchema } from './translat
 
 const code = z.string().min(1).max(40);
 
+const panelContent = z.object({
+  text: z.string().min(1).optional(),
+  imageUrl: z.string().min(1).optional(),
+  imageAlt: z.string().min(1).optional(),
+});
+
+/**
+ * Picture and/or text shown next to the question (left half on wide screens, above it on
+ * phones) and kept while it is answered; `bySplit` picks the content by the respondent's split.
+ */
+export const panelSchema = panelContent.extend({
+  bySplit: z.object({ assignment: code, variants: z.record(z.string(), panelContent) }).optional(),
+});
+
 /** A random assignment, e.g. a split cell: each respondent gets `pick` of the `values`. */
 export const assignmentSchema = z
   .object({
@@ -50,6 +64,7 @@ export const questionDefinitionSchema = z
     leadBySplit: z
       .object({ assignment: code, texts: z.record(z.string(), z.string().min(1)) })
       .optional(),
+    panel: panelSchema.optional(),
     /** End the survey as screen-out when this matches. */
     screenOut: conditionSchema.optional(),
     /** Programming notes for what the engine can't express yet. */
@@ -172,6 +187,17 @@ export const surveyDefinitionSchema = z
             code: 'custom',
             message: `${question.code}: pipes from unknown question ${config.pipeFrom.question}`,
           });
+        }
+        const panelSplit = question.panel?.bySplit;
+        if (panelSplit) {
+          const split = definition.assignments.find((a) => a.name === panelSplit.assignment);
+          const missing = split?.values.filter((value) => !(value in panelSplit.variants));
+          if (!split || (missing?.length ?? 0) > 0) {
+            ctx.addIssue({
+              code: 'custom',
+              message: `${question.code}: panel needs a variant for every value of ${panelSplit.assignment}`,
+            });
+          }
         }
         const lead = question.leadBySplit;
         if (lead) {

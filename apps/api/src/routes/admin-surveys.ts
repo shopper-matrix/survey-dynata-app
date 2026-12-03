@@ -492,6 +492,7 @@ async function writeQuestion(
     translations: json(question.translations),
     displayLogic: question.displayLogic ? json(question.displayLogic) : Prisma.DbNull,
     leadBySplit: question.leadBySplit ? json(question.leadBySplit) : Prisma.DbNull,
+    panel: question.panel ? json(question.panel) : Prisma.DbNull,
   };
   const saved = existingId
     ? await tx.question.update({ where: { id: existingId }, data })

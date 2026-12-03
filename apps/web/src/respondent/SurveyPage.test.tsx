@@ -177,4 +177,32 @@ describe('SurveyPage languages (DSA-406)', () => {
     expect(await screen.findByRole('button', { name: 'Starten' })).toBeDefined();
     expect(screen.queryByRole('group', { name: 'Sprache' })).toBeNull();
   });
+
+  it('shows a question panel with its picture and text', async () => {
+    stubApi({
+      questions: {
+        done: false,
+        progress: 10,
+        question: {
+          code: 'F7a',
+          type: 'single_choice',
+          text: 'Which shelf is fastest?',
+          panel: {
+            imageUrl: '/media/shelves.webp',
+            imageAlt: 'Four shelves',
+            text: 'A: one world',
+          },
+          config: {
+            options: [
+              { id: '1', label: 'A' },
+              { id: '2', label: 'B' },
+            ],
+          },
+        },
+      },
+    });
+    render(<SurveyPage />);
+    expect(await screen.findByRole('img', { name: 'Four shelves' })).toBeDefined();
+    expect(screen.getByText('A: one world')).toBeDefined();
+  });
 });
