@@ -1,6 +1,7 @@
 import { Checkbox } from '@/components/ui/checkbox';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { OptionCard } from '@/components/survey/OptionCard';
+import { BIG_CHECKBOX, BIG_RADIO } from './controls';
 import { field, type Item, type QuestionProps } from './types';
 
 const optionId = (question: QuestionProps['question'], id: string) => `${question.code}-${id}`;
@@ -29,7 +30,15 @@ export function SingleChoice({
           key={option.id}
           htmlFor={optionId(question, option.id)}
           label={option.label}
-          control={<RadioGroupItem id={optionId(question, option.id)} value={option.id} />}
+          description={option.description}
+          imageUrl={option.imageUrl}
+          control={
+            <RadioGroupItem
+              id={optionId(question, option.id)}
+              value={option.id}
+              className={BIG_RADIO}
+            />
+          }
         />
       ))}
     </RadioGroup>
@@ -60,9 +69,12 @@ export function MultiChoice({ question, value, onChange, labelledBy, describedBy
           key={option.id}
           htmlFor={optionId(question, option.id)}
           label={option.label}
+          description={option.description}
+          imageUrl={option.imageUrl}
           control={
             <Checkbox
               id={optionId(question, option.id)}
+              className={BIG_CHECKBOX}
               checked={selected.includes(option.id)}
               onCheckedChange={(checked) => {
                 toggle(option.id, checked === true);

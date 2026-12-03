@@ -22,6 +22,7 @@ export interface QuestionProps {
 export interface Item {
   id: string;
   label: string;
+  description?: string;
   exclusive?: boolean;
   imageUrl?: string;
 }

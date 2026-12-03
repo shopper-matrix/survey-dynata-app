@@ -10,6 +10,10 @@ const text = z.string().min(1);
 export const optionSchema = z.object({
   id,
   label: text,
+  /** Smaller explanatory text under the label (e.g. what a bar type is). */
+  description: z.string().min(1).optional(),
+  /** Picture next to the label: a packshot, a logo (served from /media/…). */
+  imageUrl: z.string().min(1).optional(),
   /** Selecting it clears and blocks all other options ("None of these"). */
   exclusive: z.boolean().optional(),
 });
@@ -65,6 +69,8 @@ const grid = z.object({
    * ranking. Only with optionalRows.
    */
   noneOption: z.object({ label: text }).optional(),
+  /** `select`: single-answer grids show one drop-down per row, answers listed above. */
+  display: z.enum(['table', 'select']).default('table'),
 });
 
 const scaleEnds = { lowLabel: text, highLabel: text };

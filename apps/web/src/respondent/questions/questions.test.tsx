@@ -127,6 +127,23 @@ describe('question components produce valid answers', () => {
     expect(valid()).toBe(true);
   });
 
+  it('grid single as drop-downs lists the answers above and picks per row', async () => {
+    const { result, valid } = setup('grid_single', {
+      rows: opts('r1', 'r2'),
+      columns: opts('a', 'b'),
+      display: 'select',
+    });
+    expect(screen.getAllByRole('listitem').map((item) => item.textContent)).toEqual([
+      '1  Option a',
+      '2  Option b',
+    ]);
+    const selects = screen.getAllByRole('combobox');
+    await userEvent.selectOptions(at(selects, 0), 'b');
+    await userEvent.selectOptions(at(selects, 1), 'a');
+    expect(result.value).toEqual({ rows: { r1: 'b', r2: 'a' } });
+    expect(valid()).toBe(true);
+  });
+
   it('grid multi', async () => {
     const { valid } = setup('grid_multi', { rows: opts('r1'), columns: opts('1', '2') });
     await userEvent.click(screen.getByRole('checkbox', { name: 'Option 2' }));

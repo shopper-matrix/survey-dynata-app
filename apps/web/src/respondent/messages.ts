@@ -48,6 +48,7 @@ export const en = {
   notRedirected: 'Not taken back automatically?',
   progress: 'Survey progress',
   language: 'Language',
+  selectPlaceholder: 'Please choose',
   groupName: (n: number) => `Name for group ${String(n)}`,
   groupNameOptional: 'If no name comes to mind, leave the field empty.',
   impliesHint: (column: string, missing: string[]) =>
@@ -117,6 +118,7 @@ export const de: Messages = {
   notRedirected: 'Nicht automatisch weitergeleitet?',
   progress: 'Fortschritt der Umfrage',
   language: 'Sprache',
+  selectPlaceholder: 'Bitte auswählen',
   groupName: (n: number) => `Name für Gruppe ${String(n)}`,
   groupNameOptional: 'Wenn Ihnen kein Name einfällt, lassen Sie das Feld leer.',
   impliesHint: (column: string, missing: string[]) =>
