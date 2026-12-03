@@ -28,6 +28,15 @@ function scalar(answer: unknown): string | number | undefined {
 
 const same = (a: string | number, b: string | number) => String(a) === String(b);
 
+/** One row of a grid answer, shaped like a choice answer (single → optionId, multi → optionIds). */
+function rowAnswer(answer: unknown, row: string): unknown {
+  if (typeof answer !== 'object' || answer === null || !('rows' in answer)) return undefined;
+  const value = (answer.rows as Record<string, unknown>)[row];
+  if (typeof value === 'string') return { optionId: value };
+  if (Array.isArray(value)) return { optionIds: value };
+  return undefined;
+}
+
 /** Unanswered questions make every comparison false (the respondent didn't see them). */
 export function evaluateCondition(condition: Condition, ctx: ConditionContext): boolean {
   if ('all' in condition) return condition.all.every((part) => evaluateCondition(part, ctx));
@@ -41,7 +50,8 @@ export function evaluateCondition(condition: Condition, ctx: ConditionContext): 
     return want.some((value) => have.includes(value));
   }
 
-  const answer = ctx.answer(condition.question);
+  let answer = ctx.answer(condition.question);
+  if (condition.row !== undefined) answer = rowAnswer(answer, condition.row);
   if (answer === undefined) return false;
   const value = scalar(answer);
   const numeric = typeof value === 'number' ? value : undefined;

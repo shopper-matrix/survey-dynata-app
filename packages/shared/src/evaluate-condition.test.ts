@@ -6,6 +6,8 @@ const answers: Record<string, unknown> = {
   age: { value: 34 },
   gender: { optionId: 'f' },
   bars: { optionIds: ['1', '6'] },
+  A7: { rows: { '5': '2', '1': '5' } },
+  D2: { rows: { '3': ['1', '4'] } },
 };
 const assignments: Record<string, string | string[]> = { cell: 'B', claims: ['v1', 'v4'] };
 const ctx: ConditionContext = {
@@ -15,6 +17,13 @@ const ctx: ConditionContext = {
 const check = (condition: Condition) => evaluateCondition(condition, ctx);
 
 describe('evaluateCondition', () => {
+  it('compares one row of a grid answer', () => {
+    expect(check({ question: 'A7', row: '5', op: 'in', value: ['1', '2'] })).toBe(true);
+    expect(check({ question: 'A7', row: '1', op: 'in', value: ['1', '2'] })).toBe(false);
+    expect(check({ question: 'A7', row: '6', op: 'in', value: ['1'] })).toBe(false);
+    expect(check({ question: 'D2', row: '3', op: 'includes_any', value: ['4'] })).toBe(true);
+  });
+
   it('compares single values', () => {
     expect(check({ question: 'gender', op: 'equals', value: 'f' })).toBe(true);
     expect(check({ question: 'gender', op: 'not_equals', value: 'f' })).toBe(false);

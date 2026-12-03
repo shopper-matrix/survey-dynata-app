@@ -7,23 +7,26 @@ import { z } from 'zod';
 const question = z.string().min(1);
 const scalar = z.union([z.string(), z.number()]);
 const ids = z.array(z.string()).min(1);
+/** A grid question's row: the comparison applies to the answer in that row. */
+const row = z.string().min(1).optional();
 
 const comparisonSchema = z.discriminatedUnion('op', [
-  z.object({ question, op: z.literal('equals'), value: scalar }),
-  z.object({ question, op: z.literal('not_equals'), value: scalar }),
-  z.object({ question, op: z.literal('in'), value: z.array(scalar).min(1) }),
-  z.object({ question, op: z.literal('not_in'), value: z.array(scalar).min(1) }),
-  z.object({ question, op: z.literal('lt'), value: z.number() }),
-  z.object({ question, op: z.literal('gt'), value: z.number() }),
+  z.object({ question, row, op: z.literal('equals'), value: scalar }),
+  z.object({ question, row, op: z.literal('not_equals'), value: scalar }),
+  z.object({ question, row, op: z.literal('in'), value: z.array(scalar).min(1) }),
+  z.object({ question, row, op: z.literal('not_in'), value: z.array(scalar).min(1) }),
+  z.object({ question, row, op: z.literal('lt'), value: z.number() }),
+  z.object({ question, row, op: z.literal('gt'), value: z.number() }),
   z.object({
     question,
+    row,
     op: z.literal('between'),
     value: z.object({ min: z.number(), max: z.number() }),
   }),
   /** Multiple choice: at least one of the listed options was selected. */
-  z.object({ question, op: z.literal('includes_any'), value: ids }),
+  z.object({ question, row, op: z.literal('includes_any'), value: ids }),
   /** Multiple choice: none of the listed options was selected. */
-  z.object({ question, op: z.literal('includes_none'), value: ids }),
+  z.object({ question, row, op: z.literal('includes_none'), value: ids }),
 ]);
 
 /** Condition on the respondent's random assignment, e.g. the split cell they were put in. */

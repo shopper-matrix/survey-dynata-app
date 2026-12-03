@@ -25,6 +25,15 @@ export function labelIndex(definition: Definition): Map<string, Map<string, stri
       }
     }
     index.set(question.code, labels);
+    for (const key of ['rows', 'columns'] as const) {
+      const list = config[key];
+      if (Array.isArray(list)) {
+        index.set(
+          `${question.code}#${key}`,
+          new Map((list as Labeled[]).map((item) => [item.id, item.label ?? item.id])),
+        );
+      }
+    }
   }
   return index;
 }
@@ -48,10 +57,16 @@ export function describeCondition(
     const values = Array.isArray(condition.value) ? condition.value : [condition.value];
     return `split ${condition.assignment} is ${values.join(' or ')}`;
   }
-  const names = labels.get(condition.question);
+  const inRow = condition.row !== undefined;
+  const names = labels.get(inRow ? `${condition.question}#columns` : condition.question);
   const name = (value: string | number) => quote(names?.get(String(value)) ?? String(value));
   const list = (values: (string | number)[]) => values.map(name).join(' or ');
-  const q = condition.question;
+  const rowName = inRow
+    ? quote(
+        labels.get(`${condition.question}#rows`)?.get(condition.row ?? '') ?? condition.row ?? '',
+      )
+    : '';
+  const q = inRow ? `${condition.question} ${rowName}` : condition.question;
   switch (condition.op) {
     case 'equals':
       return `${q} is ${name(condition.value)}`;
