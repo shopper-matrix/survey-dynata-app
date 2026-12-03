@@ -179,13 +179,20 @@ export const surveyDefinitionSchema = z
           ctx.addIssue({ code: 'custom', message: `${question.code}: ${attentionIssue}` });
         }
         const config = question.config as {
-          pipeFrom?: { question: string };
+          pipeFrom?: { question?: string; assignment?: string };
           assignment?: string;
         };
-        if (config.pipeFrom && !codes.has(config.pipeFrom.question)) {
+        const pipe = config.pipeFrom;
+        if (pipe?.question !== undefined && !codes.has(pipe.question)) {
           ctx.addIssue({
             code: 'custom',
-            message: `${question.code}: pipes from unknown question ${config.pipeFrom.question}`,
+            message: `${question.code}: pipes from unknown question ${pipe.question}`,
+          });
+        }
+        if (pipe?.assignment !== undefined && !assignments.has(pipe.assignment)) {
+          ctx.addIssue({
+            code: 'custom',
+            message: `${question.code}: pipes from unknown assignment ${pipe.assignment}`,
           });
         }
         const panelSplit = question.panel?.bySplit;

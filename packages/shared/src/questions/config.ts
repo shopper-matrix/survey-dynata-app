@@ -35,11 +35,27 @@ const stimuli = z.array(stimulusSchema).min(1).refine(uniqueIds, 'Stimulus ids m
  * question (for a grid source: rows with at least one non-exclusive answer). Exclusive options
  * ("none of these") are always shown.
  */
-export const pipeSchema = z.object({
-  question: z.string().min(1),
-  /** Grid source only: keep the rows ticked in one of these columns (default: any column). */
-  columns: z.array(id).min(1).optional(),
-});
+export const pipeSchema = z
+  .object({
+    /** Source question: its chosen options, or a grid's answered rows. */
+    question: z.string().min(1).optional(),
+    /** Or a split: keep the items whose ids are the respondent's values (e.g. 6 of 18 bars). */
+    assignment: z.string().min(1).optional(),
+    /** Grid source only: keep the rows ticked in one of these columns (default: any column). */
+    columns: z.array(id).min(1).optional(),
+    /** Keep the items NOT chosen in the source (e.g. "where else?" without the first answer). */
+    exclude: z.boolean().optional(),
+    /**
+     * Grid source only: keep the `top` rows ranked by their column (first column = highest,
+     * e.g. most frequent), ties in random order; `fill` tops up with random other items.
+     */
+    top: z.int().min(1).optional(),
+    fill: z.boolean().optional(),
+  })
+  .refine(
+    (pipe) => (pipe.question === undefined) !== (pipe.assignment === undefined),
+    'Pipe from either a question or an assignment',
+  );
 
 /** A grid column; `onlyOneRow` and `implies` shape multi-answer grids (e.g. a brand funnel). */
 export const gridColumnSchema = optionSchema.extend({

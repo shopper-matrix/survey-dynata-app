@@ -165,6 +165,96 @@ describe('walkSurvey', () => {
     expect(panel({})).toBe('needs_assignment');
   });
 
+  it('pipes the options not chosen, the split items, and the top rows of a grid', () => {
+    const first = question('H7a', { config: { options: options('a', 'b', 'c') } });
+    const more = question('H7b', {
+      type: 'multi_choice',
+      config: {
+        options: [...options('a', 'b', 'c'), { id: 'none', label: 'None', exclusive: true }],
+        pipeFrom: { question: 'H7a', exclude: true },
+      },
+    });
+    const freq = question('D3', {
+      type: 'grid_single',
+      config: { rows: options('s1', 's2', 's3', 's4'), columns: options('weekly', 'rarely') },
+    });
+    const top = (fill: boolean) =>
+      question('D4', {
+        type: 'grid_multi',
+        config: {
+          rows: options('s1', 's2', 's3', 's4'),
+          columns: options('x', 'y'),
+          pipeFrom: { question: 'D3', top: 2, fill },
+        },
+      });
+    const split = question('E4', {
+      type: 'grid_multi',
+      config: {
+        rows: options('p1', 'p2', 'p3'),
+        columns: options('x', 'y'),
+        pipeFrom: { assignment: 'cell' },
+      },
+    });
+    const shown = (q: FlowQuestion, answers: Record<string, AnswerValue>, extra = {}) => {
+      const flow = { ...survey, blocks: [block('A', [q])] };
+      const result = walkSurvey(flow, state(answers, { [BLOCK_ORDER_KEY]: ['A'], ...extra })).step;
+      if (result.kind !== 'screen') return result.kind;
+      const list = (result.question.config.rows ?? result.question.config.options) as {
+        id: string;
+      }[];
+      return list.map((item) => item.id).sort();
+    };
+    const flowWith = (q: FlowQuestion) => ({ ...survey, blocks: [block('A', [first, freq, q])] });
+    expect(
+      walkSurvey(
+        flowWith(more),
+        state({ H7a: { optionId: 'b' }, D3: { rows: {} } }, { [BLOCK_ORDER_KEY]: ['A'] }),
+      ).step,
+    ).toMatchObject({
+      question: { config: { options: [{ id: 'a' }, { id: 'c' }, { id: 'none' }] } },
+    });
+    const d3 = { D3: { rows: { s1: 'rarely', s2: 'weekly', s3: 'rarely' } } };
+    const topOf = (fill: boolean) => {
+      const result = walkSurvey(
+        flowWith(top(fill)),
+        state({ H7a: { optionId: 'a' }, ...d3 }, { [BLOCK_ORDER_KEY]: ['A'] }),
+      ).step;
+      return result.kind === 'screen'
+        ? (result.question.config.rows as { id: string }[]).map((r) => r.id)
+        : [];
+    };
+    expect(topOf(false)).toContain('s2');
+    expect(topOf(false)).toHaveLength(2);
+    expect(shown(split, {}, { cell: ['p1', 'p3'] })).toEqual(['p1', 'p3']);
+    expect(shown(split, {})).toBe('needs_assignment');
+  });
+
+  it('tops up a top-N pipe with random other rows', () => {
+    const freq = question('D3', {
+      type: 'grid_single',
+      config: { rows: options('s1', 's2', 's3'), columns: options('weekly', 'rarely') },
+    });
+    const top = question('D4', {
+      type: 'grid_multi',
+      config: {
+        rows: options('s1', 's2', 's3'),
+        columns: options('x', 'y'),
+        pipeFrom: { question: 'D3', top: 2, fill: true },
+      },
+    });
+    const flow = { ...survey, blocks: [block('A', [freq, top])] };
+    const result = walkSurvey(
+      flow,
+      state({ D3: { rows: { s3: 'rarely' } } }, { [BLOCK_ORDER_KEY]: ['A'] }),
+    ).step;
+    const rows =
+      result.kind === 'screen'
+        ? (result.question.config.rows as { id: string }[]).map((r) => r.id)
+        : [];
+    expect(rows).toHaveLength(2);
+    expect(rows).toContain('s3');
+  });
+
   it('applies display logic on earlier answers', () => {
     expect(code(state({ Q1: { optionIds: ['z'] }, Q2: { optionId: 'z' } }))).toBe('Q3');
     expect(code(state({ Q1: { optionIds: ['x'] }, Q2: { optionId: 'x' } }))).toBe(

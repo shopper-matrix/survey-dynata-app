@@ -202,7 +202,9 @@ function QuestionLogic({
   labels: Labels;
   usedBy: string[];
 }) {
-  const piped = (question.config as { pipeFrom?: { question?: string } }).pipeFrom?.question;
+  const pipe = (question.config as { pipeFrom?: { question?: string; assignment?: string } })
+    .pipeFrom;
+  const piped = pipe?.question ?? (pipe?.assignment ? `split ${pipe.assignment}` : undefined);
   const lines = [
     question.displayLogic && `Shown only if ${describeCondition(question.displayLogic, labels)}`,
     question.screenOut && `Screen-out if ${describeCondition(question.screenOut, labels)}`,

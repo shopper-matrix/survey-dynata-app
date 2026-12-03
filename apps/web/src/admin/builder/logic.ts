@@ -98,7 +98,7 @@ function questionsIn(input: unknown): string[] {
 }
 
 const pipeSource = (question: Question) =>
-  (question.config as { pipeFrom?: { question?: string } }).pipeFrom?.question;
+  (question.config as { pipeFrom?: { question?: string } } | undefined)?.pipeFrom?.question;
 
 /** For each question code: what uses its answer (shown questions, blocks, piping, quotas). */
 export function dependents(definition: Definition): Map<string, string[]> {

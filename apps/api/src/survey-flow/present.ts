@@ -56,13 +56,71 @@ function pipedIds(
   return new Set(chosenIds(answer));
 }
 
+interface Pipe {
+  question?: string;
+  assignment?: string;
+  columns?: string[];
+  exclude?: boolean;
+  top?: number;
+  fill?: boolean;
+}
+
+/** The `count` grid rows answered with the earliest columns (ties shuffled by `seed`). */
+function topRows(
+  source: FlowQuestion | undefined,
+  state: RespondentState,
+  count: number,
+  seed: string,
+): Set<string> {
+  const rows = (source ? state.answers.get(source.code)?.rows : undefined) as
+    Record<string, string | string[]> | undefined;
+  if (!source || !rows) return new Set();
+  const columns = (source.config.columns as Item[] | undefined) ?? [];
+  const rank = (value: string | string[]) => {
+    const first = Array.isArray(value) ? value[0] : value;
+    const column = columns.findIndex((c) => c.id === first);
+    return column === -1 || columns[column]?.exclusive ? Infinity : column;
+  };
+  const ranked = randomFromText(`${seed}:top`)
+    .shuffle(Object.entries(rows))
+    .filter(([, value]) => rank(value) !== Infinity)
+    .sort(([, a], [, b]) => rank(a) - rank(b));
+  return new Set(ranked.slice(0, count).map(([rowId]) => rowId));
+}
+
+/** Ids the pipe keeps; undefined when it needs a split value first. */
+function pipeIds(
+  pipe: Pipe,
+  items: Item[],
+  state: RespondentState,
+  questionsByCode: Map<string, FlowQuestion>,
+  seed: string,
+): Set<string> | { needs: string } {
+  if (pipe.assignment !== undefined) {
+    const value = state.assignments[pipe.assignment];
+    if (value === undefined) return { needs: pipe.assignment };
+    return new Set((Array.isArray(value) ? value : [value]).map(String));
+  }
+  const source = questionsByCode.get(pipe.question ?? '');
+  if (pipe.top === undefined) return pipedIds(source, state, pipe.columns);
+  const keep = topRows(source, state, pipe.top, seed);
+  if (pipe.fill === true && keep.size < pipe.top) {
+    const others = items.filter((item) => !item.exclusive && !keep.has(item.id));
+    for (const item of randomFromText(`${seed}:fill`).shuffle(others)) {
+      if (keep.size >= pipe.top) break;
+      keep.add(item.id);
+    }
+  }
+  return keep;
+}
+
 export function presentQuestion(
   question: FlowQuestion,
   state: RespondentState,
   questionsByCode: Map<string, FlowQuestion>,
 ): PresentResult {
   const { pipeFrom, randomize, randomizeRows, assignment, ...config } = question.config as {
-    pipeFrom?: { question: string; columns?: string[] };
+    pipeFrom?: Pipe;
     randomize?: boolean;
     randomizeRows?: boolean;
     assignment?: string;
@@ -71,9 +129,11 @@ export function presentQuestion(
   const listKey = question.type.startsWith('grid_') ? 'rows' : 'options';
 
   if (pipeFrom) {
-    const keep = pipedIds(questionsByCode.get(pipeFrom.question), state, pipeFrom.columns);
-    const items = (config[listKey] as Item[]).filter(
-      (item) => item.exclusive === true || keep.has(item.id),
+    const all = config[listKey] as Item[];
+    const keep = pipeIds(pipeFrom, all, state, questionsByCode, seed);
+    if (!(keep instanceof Set)) return { kind: 'needs_assignment', name: keep.needs };
+    const items = all.filter(
+      (item) => item.exclusive === true || keep.has(item.id) !== (pipeFrom.exclude === true),
     );
     if (!items.some((item) => !item.exclusive)) return { kind: 'empty' };
     config[listKey] = items;
