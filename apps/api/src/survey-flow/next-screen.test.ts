@@ -338,6 +338,23 @@ describe('walkSurvey', () => {
     }
   });
 
+  it('pipes from one row of a grid, e.g. every area except the one chosen for protein', () => {
+    const first = question('F5', {
+      type: 'grid_single',
+      config: { rows: options('choco', 'protein'), columns: options('a1', 'a2', 'a3') },
+    });
+    const second = question('F6a', {
+      config: {
+        options: options('a1', 'a2', 'a3'),
+        pipeFrom: { question: 'F5', row: 'protein', exclude: true },
+      },
+    });
+    const flow = { ...survey, blocks: [block('A', [first, second])] };
+    const answers = { F5: { rows: { choco: 'a1', protein: 'a2' } } };
+    const result = walkSurvey(flow, state(answers, { [BLOCK_ORDER_KEY]: ['A'] })).step;
+    expect(result.kind === 'screen' && result.question.config.options).toEqual(options('a1', 'a3'));
+  });
+
   it('applies display logic on earlier answers', () => {
     expect(code(state({ Q1: { optionIds: ['z'] }, Q2: { optionId: 'z' } }))).toBe('Q3');
     expect(code(state({ Q1: { optionIds: ['x'] }, Q2: { optionId: 'x' } }))).toBe(

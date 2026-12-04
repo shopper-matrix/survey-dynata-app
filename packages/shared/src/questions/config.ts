@@ -48,6 +48,8 @@ export const pipeSchema = z
     assignment: z.string().min(1).optional(),
     /** Grid source only: keep the rows ticked in one of these columns (default: any column). */
     columns: z.array(id).min(1).optional(),
+    /** Grid source only: use the answer in this row (its column ids) as the chosen ids. */
+    row: id.optional(),
     /** Keep the items NOT chosen in the source (e.g. "where else?" without the first answer). */
     exclude: z.boolean().optional(),
     /**

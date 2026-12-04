@@ -48,11 +48,16 @@ function pipedIds(
   source: FlowQuestion | undefined,
   state: RespondentState,
   columns?: string[],
+  row?: string,
 ): Set<string> {
   if (!source) return new Set();
   const answer = state.answers.get(source.code);
   if (!answer) return new Set();
   const rows = answer.rows as Record<string, string | string[]> | undefined;
+  if (rows && row !== undefined) {
+    const value = rows[row];
+    return new Set(value === undefined ? [] : Array.isArray(value) ? value : [value]);
+  }
   if (rows) {
     const exclusive = new Set(
       ((source.config.columns as Item[] | undefined) ?? [])
@@ -73,6 +78,7 @@ function pipedIds(
 }
 
 interface Pipe {
+  row?: string;
   question?: string;
   assignment?: string;
   columns?: string[];
@@ -118,7 +124,7 @@ function pipeIds(
     return new Set((Array.isArray(value) ? value : [value]).map(String));
   }
   const source = questionsByCode.get(pipe.question ?? '');
-  if (pipe.top === undefined) return pipedIds(source, state, pipe.columns);
+  if (pipe.top === undefined) return pipedIds(source, state, pipe.columns, pipe.row);
   const keep = topRows(source, state, pipe.top, seed);
   if (pipe.fill === true && keep.size < pipe.top) {
     const others = items.filter((item) => !item.exclusive && !keep.has(item.id));

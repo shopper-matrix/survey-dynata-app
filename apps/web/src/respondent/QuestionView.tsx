@@ -156,11 +156,14 @@ function QuestionPanel({ panel }: { panel: NonNullable<PresentedQuestion['panel'
   return (
     <aside className="grid gap-4 rounded-xl border-2 bg-muted/30 p-4 md:sticky md:top-6">
       {panel.imageUrl ? (
-        <img
-          src={panel.imageUrl}
-          alt={panel.imageAlt ?? ''}
-          className="max-h-[60svh] w-full rounded-lg object-contain"
-        />
+        // Tap or click to see the picture full size (e.g. the shelf variants on a phone).
+        <a href={panel.imageUrl} target="_blank" rel="noreferrer" className="block cursor-zoom-in">
+          <img
+            src={panel.imageUrl}
+            alt={panel.imageAlt ?? ''}
+            className="max-h-[60svh] w-full rounded-lg object-contain"
+          />
+        </a>
       ) : null}
       {panel.text ? (
         <p className="text-base leading-relaxed whitespace-pre-line">{panel.text}</p>
