@@ -18,8 +18,13 @@ interface GridValue {
   none?: true;
 }
 
-/** From this many columns the table headers are slanted so they stay readable. */
-const SLANTED_FROM = 7;
+/**
+ * From this many columns the table headers are slanted (e.g. 13 brands); fewer columns share
+ * the wide page and wrap their headers instead.
+ */
+const SLANTED_FROM = 9;
+/** Longest slanted header in characters before it wraps onto a second line. */
+const SLANT_WRAP = 18;
 
 /** Removes `columnId` from every row except `keep` (columns that fit only one row). */
 function clearColumnElsewhere<V extends string | string[]>(
@@ -50,7 +55,7 @@ const cellClass =
 const rowClass = `rounded-xl border-2 bg-card p-4 sm:rounded-none sm:border-0 sm:border-t-2 sm:border-border sm:p-0 sm:odd:bg-muted/40 ${MATRIX}`;
 
 function columnsTemplate(count: number, slanted: boolean) {
-  const answer = slanted ? '3rem' : 'minmax(0, 1fr)';
+  const answer = slanted ? '3.25rem' : 'minmax(0, 1fr)';
   return { gridTemplateColumns: `minmax(9rem, 2fr) repeat(${String(count)}, ${answer})` };
 }
 
@@ -79,6 +84,10 @@ function RowLabel({ row, id }: { row: Item; id: string }) {
 
 function Header({ columns }: { columns: Item[] }) {
   const slanted = columns.length >= SLANTED_FROM;
+  // Tall enough for the longest (wrapped) header at 50°, so nothing is cut off at the top.
+  const longest = Math.min(SLANT_WRAP, Math.max(...columns.map((c) => c.label.length)));
+  const logo = columns.some((c) => c.imageUrl) ? 3 : 0;
+  const height = `${String(Math.ceil((longest * 0.55 + logo + 1.5) * 0.77 + 1))}rem`;
   return (
     <div
       aria-hidden
@@ -88,10 +97,15 @@ function Header({ columns }: { columns: Item[] }) {
       <span />
       {columns.map((column) =>
         slanted ? (
-          <span key={column.id} className="relative h-36">
-            <span className="absolute bottom-2 left-1/2 flex origin-bottom-left -rotate-55 items-center gap-1.5 whitespace-nowrap">
-              <Thumb item={column} className="h-6 w-10" />
-              {column.label}
+          <span key={column.id} className="relative" style={{ height }}>
+            <span
+              title={column.label}
+              className="absolute bottom-2 left-1/2 flex w-max origin-bottom-left -rotate-50 items-center gap-2 text-left"
+            >
+              <Thumb item={column} className="h-7 w-12 shrink-0" />
+              <span className="max-w-[10rem] text-sm leading-tight font-semibold">
+                {column.label}
+              </span>
             </span>
           </span>
         ) : (
