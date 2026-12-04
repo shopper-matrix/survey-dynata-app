@@ -19,6 +19,8 @@ export const optionSchema = z.object({
    * move as one unit and are shuffled inside it).
    */
   group: z.string().min(1).optional(),
+  /** Grid rows: wins ties when picking the top row (e.g. prefer small bar types in B10). */
+  tiePriority: z.int().optional(),
   /** Selecting it clears and blocks all other options ("None of these"). */
   exclusive: z.boolean().optional(),
 });

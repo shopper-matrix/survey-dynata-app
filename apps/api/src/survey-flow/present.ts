@@ -98,6 +98,13 @@ function topRows(
     Record<string, string | string[]> | undefined;
   if (!source || !rows) return new Set();
   const columns = (source.config.columns as Item[] | undefined) ?? [];
+  const rowPriority = new Map(
+    ((source.config.rows as (Item & { tiePriority?: number })[] | undefined) ?? []).map((r) => [
+      r.id,
+      r.tiePriority ?? 0,
+    ]),
+  );
+  const priority = (rowId: string) => rowPriority.get(rowId) ?? 0;
   const rank = (value: string | string[]) => {
     const first = Array.isArray(value) ? value[0] : value;
     const column = columns.findIndex((c) => c.id === first);
@@ -106,7 +113,7 @@ function topRows(
   const ranked = randomFromText(`${seed}:top`)
     .shuffle(Object.entries(rows))
     .filter(([, value]) => rank(value) !== Infinity)
-    .sort(([, a], [, b]) => rank(a) - rank(b));
+    .sort(([idA, a], [idB, b]) => rank(a) - rank(b) || priority(idB) - priority(idA));
   return new Set(ranked.slice(0, count).map(([rowId]) => rowId));
 }
 

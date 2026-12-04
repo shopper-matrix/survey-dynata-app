@@ -355,6 +355,29 @@ describe('walkSurvey', () => {
     expect(result.kind === 'screen' && result.question.config.options).toEqual(options('a1', 'a3'));
   });
 
+  it('prefers rows with a tie priority when picking the top row', () => {
+    const freq = question('A7', {
+      type: 'grid_single',
+      config: {
+        rows: [
+          { id: '1', label: 'Schokoriegel' },
+          { id: '7', label: 'Bites', tiePriority: 1 },
+        ],
+        columns: options('weekly', 'monthly'),
+      },
+    });
+    const usual = question('B10', { text: '{{top:A7}}' });
+    const flow = { ...survey, blocks: [block('A', [freq, usual])] };
+    for (const respondent of ['r1', 'r2', 'r3', 'r4']) {
+      const s = {
+        ...state({ A7: { rows: { '1': 'weekly', '7': 'weekly' } } }, { [BLOCK_ORDER_KEY]: ['A'] }),
+        respondentId: respondent,
+      };
+      const result = walkSurvey(flow, s).step;
+      expect(result.kind === 'screen' && result.question.text).toBe('Bites');
+    }
+  });
+
   it('applies display logic on earlier answers', () => {
     expect(code(state({ Q1: { optionIds: ['z'] }, Q2: { optionId: 'z' } }))).toBe('Q3');
     expect(code(state({ Q1: { optionIds: ['x'] }, Q2: { optionId: 'x' } }))).toBe(
