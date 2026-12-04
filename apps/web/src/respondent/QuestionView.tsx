@@ -20,6 +20,7 @@ function invalidMessage(type: string, t: Messages): string {
     number: t.invalid.number,
     rating: t.invalid.rating,
     slider: t.invalid.scale,
+    pair_rating: t.invalid.rating,
     semantic_differential: t.invalid.scale,
     mapping: t.invalid.scale,
     maxdiff: t.invalid.maxdiff,

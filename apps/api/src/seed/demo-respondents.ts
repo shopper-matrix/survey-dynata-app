@@ -151,7 +151,10 @@ export function buildDemoRespondents(seed = 2026): DemoRespondent[] {
       return {
         questionCode: question.code,
         value,
-        responseTimeMs: question.type === 'timed_exposure' ? rng.int(600, 2500) : null,
+        responseTimeMs:
+          question.type === 'timed_exposure' || question.type === 'pair_rating'
+            ? rng.int(600, 2500)
+            : null,
         answeredAt: new Date(clock),
       };
     });

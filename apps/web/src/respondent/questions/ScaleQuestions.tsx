@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { useEffect, useId, useRef } from 'react';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
@@ -271,6 +271,55 @@ export function SemanticDifferential({ question, value, onChange, describedBy }:
           </div>
         );
       })}
+    </div>
+  );
+}
+
+/**
+ * Two pictures side by side, each with its title, and a scale below (e.g. 1 = very
+ * different … 20 = very similar). Reports the time from showing the pair to the last change.
+ */
+export function PairRating({ question, value, onChange, labelledBy }: QuestionProps) {
+  const pair = field<Item[]>(question, 'pair');
+  const shownAt = useRef(0);
+  useEffect(() => {
+    shownAt.current = performance.now();
+  }, []);
+  const rating = typeof value?.value === 'number' ? value.value : undefined;
+  return (
+    <div className="grid gap-6">
+      <div className="grid grid-cols-2 gap-3 sm:gap-6">
+        {pair.map((item) => (
+          <figure
+            key={item.id}
+            className="flex flex-col items-center gap-3 rounded-xl border-2 bg-card p-3 sm:p-5"
+          >
+            {item.imageUrl ? (
+              <img src={item.imageUrl} alt="" className="h-36 w-full object-contain sm:h-64" />
+            ) : null}
+            <figcaption className="text-center text-base font-semibold sm:text-lg">
+              {item.label}
+            </figcaption>
+          </figure>
+        ))}
+      </div>
+      <SliderRow
+        id={question.code}
+        label=""
+        labelledBy={labelledBy}
+        min={field(question, 'min')}
+        max={field(question, 'max')}
+        step={1}
+        value={rating}
+        lowLabel={field(question, 'lowLabel')}
+        highLabel={field(question, 'highLabel')}
+        onChange={(point) => {
+          onChange(
+            { pair: pair.map((item) => item.id), value: point },
+            { responseTimeMs: Math.round(performance.now() - shownAt.current) },
+          );
+        }}
+      />
     </div>
   );
 }

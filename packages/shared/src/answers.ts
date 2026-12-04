@@ -272,6 +272,18 @@ export function answerSchema(type: QuestionType, rawConfig: unknown): z.ZodType 
       });
     }
 
+    case 'pair_rating': {
+      // The presented config names the respondent's pair (see the flow engine).
+      const { stimuli, min, max } = parseQuestionConfig(type, rawConfig);
+      const pair = (rawConfig as { pair?: { id: string }[] }).pair;
+      const known = z.enum(ids(stimuli) as [string, ...string[]]);
+      const shown = pair ? z.tuple([z.literal(pair[0]?.id), z.literal(pair[1]?.id)]) : null;
+      return z.strictObject({
+        pair: shown ?? z.tuple([known, known]).refine(([a, b]) => a !== b, 'Two different items'),
+        value: inRange(min, max).int(),
+      });
+    }
+
     case 'group_naming': {
       // The presented config carries the respondent's groups (see the flow engine).
       const { maxLength } = parseQuestionConfig(type, rawConfig);

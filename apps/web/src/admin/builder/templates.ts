@@ -35,6 +35,7 @@ export const QUESTION_TYPES = [
   'paired_comparison',
   'timed_exposure',
   'group_naming',
+  'pair_rating',
   'info',
 ] as const;
 
@@ -54,6 +55,15 @@ export const TEMPLATES: Record<QuestionTypeName, Record<string, unknown>> = {
   constant_sum: { options, total: 10 },
   mapping: { stimuli: items, xAxis: { left: 'Left', right: 'Right' }, mobile: 'sliders' },
   group_naming: { source: 'E1', maxGroups: 6 },
+  pair_rating: {
+    stimuli: items,
+    group: 'similarity',
+    index: 0,
+    min: 1,
+    max: 20,
+    lowLabel: 'Very different',
+    highLabel: 'Very similar',
+  },
   click_map: {
     imageUrl: '/demo/store-layout.svg',
     imageAlt: 'Store floor plan',

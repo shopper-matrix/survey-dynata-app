@@ -164,6 +164,17 @@ export function presentQuestion(
     config[listKey] = shuffle(config[listKey] as Item[], seed);
   }
 
+  if (question.type === 'pair_rating') {
+    const stimuli = config.stimuli as Item[];
+    const pairs = stimuli.flatMap((a, i) => stimuli.slice(i + 1).map((b) => [a, b]));
+    // One random order of all pairs per respondent and group: questions never repeat a pair.
+    const random = randomFromText(`${state.respondentId}:pairs:${String(config.group)}`);
+    const [a, b] = random.shuffle(pairs)[config.index as number] ?? [];
+    if (!a || !b) return { kind: 'empty' };
+    // Which picture is left is random too.
+    config.pair = randomFromText(seed).next() < 0.5 ? [a, b] : [b, a];
+  }
+
   if (question.type === 'group_naming') {
     const sourceCode = config.source as string;
     const source = questionsByCode.get(sourceCode);

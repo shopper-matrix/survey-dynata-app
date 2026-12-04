@@ -358,6 +358,23 @@ function questionColumns(q: ExportQuestion): Column[] {
         ),
       );
     }
+    case 'pair_rating': {
+      const stimuli = c.stimuli ?? [];
+      const side = (index: number) => (a: AnswerValue) =>
+        codeOf(stimuli, (a.pair as unknown[] | undefined)?.[index]);
+      return [
+        numeric('_LEFT', `${q.text}: left picture`, side(0), labelsOf(stimuli)),
+        numeric('_RIGHT', `${q.text}: right picture`, side(1), labelsOf(stimuli)),
+        numeric('', `${q.text}: rating`, (a) => num(a.value)),
+        {
+          name: `${q.code}_MS`,
+          label: `${q.text}: response time (ms)`,
+          kind: 'numeric',
+          format: 'integer',
+          value: (row) => row.answers.get(q.code)?.responseTimeMs ?? null,
+        },
+      ];
+    }
     case 'group_naming': {
       const count = typeof c.maxGroups === 'number' ? c.maxGroups : 6;
       return Array.from({ length: count }, (_, index): Column => ({

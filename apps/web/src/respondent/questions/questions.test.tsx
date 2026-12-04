@@ -144,6 +144,27 @@ describe('question components produce valid answers', () => {
     expect(valid()).toBe(true);
   });
 
+  it('pair rating shows both pictures with titles and records the response time', () => {
+    const { result, valid } = setup('pair_rating', {
+      stimuli: opts('a', 'b'),
+      group: 'g',
+      index: 0,
+      min: 1,
+      max: 20,
+      lowLabel: 'very different',
+      highLabel: 'very similar',
+      pair: opts('b', 'a'),
+    });
+    expect(screen.getAllByRole('figure').map((figure) => figure.textContent)).toEqual([
+      'Option b',
+      'Option a',
+    ]);
+    fireEvent.change(screen.getByRole('slider'), { target: { value: '17' } });
+    expect(result.value).toEqual({ pair: ['b', 'a'], value: 17 });
+    expect(typeof result.meta?.responseTimeMs).toBe('number');
+    expect(valid()).toBe(true);
+  });
+
   it('grid multi', async () => {
     const { valid } = setup('grid_multi', { rows: opts('r1'), columns: opts('1', '2') });
     await userEvent.click(screen.getByRole('checkbox', { name: 'Option 2' }));

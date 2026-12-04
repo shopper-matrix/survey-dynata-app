@@ -262,6 +262,15 @@ export const demoBlocks: DemoBlock[] = [
         source: 'C6S',
         maxGroups: 4,
       }),
+      q('C6P', 'pair_rating', 'How similar are these two bars?', {
+        stimuli: products,
+        group: 'demo',
+        index: 0,
+        min: 1,
+        max: 20,
+        lowLabel: 'Very different',
+        highLabel: 'Very similar',
+      }),
       q('C7', 'click_map', 'In a supermarket you do not know, where would you look first?', {
         imageUrl: '/demo/store-layout.svg',
         imageAlt: 'Floor plan of a supermarket with six areas',

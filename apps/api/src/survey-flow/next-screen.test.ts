@@ -278,6 +278,34 @@ describe('walkSurvey', () => {
     expect(text({ A7: { rows: {} } })).toBe('Ihr üblicher Riegel fehlt.');
   });
 
+  it('shows a different pair on every pair-rating question of a group', () => {
+    const stimuli = options('a', 'b', 'c', 'd', 'e');
+    const pairQuestions = Array.from({ length: 10 }, (_, index) =>
+      question(`P${String(index)}`, {
+        type: 'pair_rating',
+        config: { stimuli, group: 'sim', index, min: 1, max: 20, lowLabel: 'x', highLabel: 'y' },
+      }),
+    );
+    const flow = { ...survey, blocks: [block('A', pairQuestions)] };
+    const shown = new Set<string>();
+    const answers: Record<string, AnswerValue> = {};
+    for (const q of pairQuestions) {
+      const result = walkSurvey(flow, state(answers, { [BLOCK_ORDER_KEY]: ['A'] })).step;
+      expect(result.kind === 'screen' && result.question.code).toBe(q.code);
+      const pair =
+        result.kind === 'screen' ? (result.question.config.pair as { id: string }[]) : [];
+      shown.add(
+        pair
+          .map((item) => item.id)
+          .sort()
+          .join('+'),
+      );
+      answers[q.code] = { pair: pair.map((item) => item.id), value: 10 };
+    }
+    // 5 pictures have exactly 10 pairs: every one shown once.
+    expect(shown.size).toBe(10);
+  });
+
   it('applies display logic on earlier answers', () => {
     expect(code(state({ Q1: { optionIds: ['z'] }, Q2: { optionId: 'z' } }))).toBe('Q3');
     expect(code(state({ Q1: { optionIds: ['x'] }, Q2: { optionId: 'x' } }))).toBe(

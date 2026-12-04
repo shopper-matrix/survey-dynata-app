@@ -227,6 +227,28 @@ export const questionConfigSchemas = {
    * without axes) and asks for a name per group. `maxGroups` sizes the export (one column per
    * group); names may stay empty.
    */
+  /**
+   * Two pictures side by side rated on a scale (e.g. 1 = very different … 20 = very similar).
+   * Every respondent gets their own random order of all distinct pairs of `stimuli` per
+   * `group`; question number `index` shows the pair at that position, so several questions of
+   * one group never repeat a pair. The response time is recorded with the answer.
+   */
+  pair_rating: z
+    .object({
+      stimuli: stimuli.refine((list) => list.length >= 2, 'At least two stimuli'),
+      group: z.string().min(1),
+      index: z.int().min(0),
+      min: z.int().default(1),
+      max: z.int().default(20),
+      lowLabel: text,
+      highLabel: text,
+    })
+    .refine(
+      ({ stimuli: list, index }) => index < (list.length * (list.length - 1)) / 2,
+      'index must be below the number of pairs',
+    )
+    .refine(({ min, max }) => min < max, 'min must be below max'),
+
   group_naming: z.object({
     source: z.string().min(1),
     maxGroups: z.int().min(1).max(20).default(6),

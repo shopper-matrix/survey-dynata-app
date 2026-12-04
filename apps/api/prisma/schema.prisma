@@ -39,6 +39,7 @@ enum QuestionType {
   paired_comparison
   timed_exposure
   group_naming
+  pair_rating
 }
 
 enum ScreeningAction {

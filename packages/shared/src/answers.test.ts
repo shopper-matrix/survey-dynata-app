@@ -81,6 +81,30 @@ describe('answerSchema', () => {
     expect(valid('group_naming', config, { names: ['Viel zu lang', ''] })).toBe(false);
   });
 
+  it('pair rating: the shown pair and a whole number on the scale', () => {
+    const stimuli = [
+      { id: 'a', label: 'A' },
+      { id: 'b', label: 'B' },
+      { id: 'c', label: 'C' },
+    ];
+    const config = {
+      stimuli,
+      group: 'g',
+      index: 0,
+      min: 1,
+      max: 20,
+      lowLabel: 'x',
+      highLabel: 'y',
+    };
+    const shown = { ...config, pair: [stimuli[2], stimuli[0]] };
+    expect(valid('pair_rating', shown, { pair: ['c', 'a'], value: 20 })).toBe(true);
+    expect(valid('pair_rating', shown, { pair: ['a', 'c'], value: 5 })).toBe(false);
+    expect(valid('pair_rating', shown, { pair: ['c', 'a'], value: 21 })).toBe(false);
+    expect(valid('pair_rating', config, { pair: ['a', 'a'], value: 3 })).toBe(false);
+    // 3 pictures have 3 pairs: index 3 is not a valid question.
+    expect(() => valid('pair_rating', { ...config, index: 3 }, {})).toThrow();
+  });
+
   it('open text, number, rating: length and range', () => {
     expect(valid('open_text', { minLength: 2, maxLength: 5 }, { text: 'abc' })).toBe(true);
     expect(valid('open_text', { minLength: 2, maxLength: 5 }, { text: ' a ' })).toBe(false);

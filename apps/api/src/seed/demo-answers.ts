@@ -158,6 +158,12 @@ export function answerFor(question: DemoQuestion, ctx: AnswerContext): AnswerVal
     case 'group_naming':
       return { names: [] };
 
+    case 'pair_rating': {
+      const { stimuli, min, max } = parseQuestionConfig('pair_rating', question.config);
+      const [a, b] = rng.sample(ids(stimuli), 2);
+      return { pair: [a, b], value: rng.int(min, max) };
+    }
+
     case 'timed_exposure': {
       const { options } = parseQuestionConfig('timed_exposure', question.config);
       return { stimulusId: ctx.packVariant, optionId: rng.pick(ids(options)) };
