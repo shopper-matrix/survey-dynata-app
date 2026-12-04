@@ -31,3 +31,15 @@ www.{$PROD_DOMAIN} {
 	header X-Robots-Tag "noindex, nofollow"
 	import app survey-staging
 }
+
+# Other apps on this server share this edge proxy. Keep these blocks: every edge restart from this
+# file would otherwise take them offline.
+# Shopper Observation (see /opt/observer/app/deploy/README.md on the server)
+observer.serafima.cloud {
+	import app observer
+}
+
+# S.M.E.T.A. (smeta.serafima.cloud, stack /opt/smeta)
+smeta.serafima.cloud {
+	import app smeta
+}
