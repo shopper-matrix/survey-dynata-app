@@ -6,6 +6,11 @@ import { field, type Item, type QuestionProps } from './types';
 
 const optionId = (question: QuestionProps['question'], id: string) => `${question.code}-${id}`;
 
+/** From this many answers the list gets two columns and smaller cards (fits one screen). */
+const LONG_LIST = 9;
+const listClass = (count: number) =>
+  count >= LONG_LIST ? 'grid gap-2 sm:grid-cols-2' : 'grid gap-3';
+
 export function SingleChoice({
   question,
   value,
@@ -23,7 +28,7 @@ export function SingleChoice({
       aria-labelledby={labelledBy}
       aria-describedby={describedBy}
       aria-invalid={describedBy !== undefined}
-      className="gap-3"
+      className={listClass(options.length)}
     >
       {options.map((option) => (
         <OptionCard
@@ -32,6 +37,7 @@ export function SingleChoice({
           label={option.label}
           description={option.description}
           imageUrl={option.imageUrl}
+          compact={options.length >= LONG_LIST}
           control={
             <RadioGroupItem
               id={optionId(question, option.id)}
@@ -62,7 +68,7 @@ export function MultiChoice({ question, value, onChange, labelledBy, describedBy
       role="group"
       aria-labelledby={labelledBy}
       aria-describedby={describedBy}
-      className="grid gap-3"
+      className={listClass(options.length)}
     >
       {options.map((option) => (
         <OptionCard
@@ -71,6 +77,7 @@ export function MultiChoice({ question, value, onChange, labelledBy, describedBy
           label={option.label}
           description={option.description}
           imageUrl={option.imageUrl}
+          compact={options.length >= LONG_LIST}
           control={
             <Checkbox
               id={optionId(question, option.id)}

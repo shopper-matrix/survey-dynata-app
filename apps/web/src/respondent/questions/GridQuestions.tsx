@@ -50,8 +50,9 @@ function clearColumnElsewhere<V extends string | string[]>(
 
 const TABLE = 'sm:overflow-hidden sm:rounded-xl sm:border-2 sm:border-foreground/25';
 const MATRIX = 'sm:grid sm:items-center';
-const cellClass =
-  'flex min-h-12 cursor-pointer items-center gap-3 rounded-lg border-2 px-3 py-2 text-base has-[[data-state=checked]]:border-primary has-[[data-state=checked]]:bg-accent has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring/50 sm:min-h-14 sm:justify-center sm:rounded-none sm:border-0 sm:px-1 sm:has-[[data-state=checked]]:bg-transparent';
+const baseCell =
+  'flex min-h-12 cursor-pointer items-center gap-3 rounded-lg border-2 px-3 py-2 text-base has-[[data-state=checked]]:border-primary has-[[data-state=checked]]:bg-accent has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring/50 sm:justify-center sm:rounded-none sm:border-0 sm:px-1 sm:has-[[data-state=checked]]:bg-transparent';
+const cellClass = (compact: boolean) => `${baseCell} ${compact ? 'sm:min-h-10' : 'sm:min-h-14'}`;
 const rowClass = `rounded-xl border-2 bg-card p-4 sm:rounded-none sm:border-0 sm:border-t-2 sm:border-border sm:p-0 sm:odd:bg-muted/40 ${MATRIX}`;
 
 function columnsTemplate(count: number, slanted: boolean) {
@@ -65,11 +66,16 @@ function Thumb({ item, className }: { item: Item; className: string }) {
   ) : null;
 }
 
+/** From this many rows the table gets tighter rows so it fits one screen. */
+const LONG_TABLE = 11;
+
 /** Row label with optional picture and description. */
-function RowLabel({ row, id }: { row: Item; id: string }) {
+function RowLabel({ row, id, compact = false }: { row: Item; id: string; compact?: boolean }) {
   return (
-    <div className="mb-3 flex items-center gap-3 sm:mb-0 sm:px-4 sm:py-3">
-      <Thumb item={row} className="size-12 shrink-0" />
+    <div
+      className={`mb-3 flex items-center gap-3 sm:mb-0 sm:px-4 ${compact ? 'sm:py-1' : 'sm:py-3'}`}
+    >
+      <Thumb item={row} className={`${compact ? 'size-8' : 'size-12'} shrink-0`} />
       <div>
         <p id={id} className="text-lg leading-snug font-medium sm:text-base">
           {row.label}
@@ -223,6 +229,7 @@ export function GridSingle(props: QuestionProps) {
   const answers = (current?.rows ?? {}) as Record<string, string>;
   const onlyOne = new Set(columns.filter((c) => c.onlyOneRow).map((c) => c.id));
   const slanted = columns.length >= SLANTED_FROM;
+  const compact = rows.length >= LONG_TABLE;
   if (field<string | undefined>(question, 'display') === 'select') return <SelectGrid {...props} />;
 
   function pick(rowId: string, columnId: string) {
@@ -237,7 +244,7 @@ export function GridSingle(props: QuestionProps) {
           const labelId = `${question.code}-${row.id}-label`;
           return (
             <div key={row.id} className={rowClass} style={columnsTemplate(columns.length, slanted)}>
-              <RowLabel row={row} id={labelId} />
+              <RowLabel row={row} id={labelId} compact={compact} />
               <RadioGroup
                 value={answers[row.id] ?? ''}
                 onValueChange={(columnId) => {
@@ -250,7 +257,7 @@ export function GridSingle(props: QuestionProps) {
                 {columns.map((column) => {
                   const id = `${question.code}-${row.id}-${column.id}`;
                   return (
-                    <label key={column.id} htmlFor={id} className={cellClass}>
+                    <label key={column.id} htmlFor={id} className={cellClass(compact)}>
                       <RadioGroupItem
                         id={id}
                         value={column.id}
@@ -288,6 +295,7 @@ export function GridMulti({ question, value, onChange, describedBy, t }: Questio
   const onlyOne = new Set(columns.filter((c) => c.onlyOneRow).map((c) => c.id));
   const label = (id: string) => columns.find((c) => c.id === id)?.label ?? id;
   const slanted = columns.length >= SLANTED_FROM;
+  const compact = rows.length >= LONG_TABLE;
 
   function toggle(rowId: string, columnId: string, checked: boolean) {
     const mine = answers[rowId] ?? [];
@@ -326,12 +334,12 @@ export function GridMulti({ question, value, onChange, describedBy, t }: Questio
               className={rowClass}
               style={columnsTemplate(columns.length, slanted)}
             >
-              <RowLabel row={row} id={labelId} />
+              <RowLabel row={row} id={labelId} compact={compact} />
               <div className="grid gap-2 sm:contents">
                 {columns.map((column) => {
                   const id = `${question.code}-${row.id}-${column.id}`;
                   return (
-                    <label key={column.id} htmlFor={id} className={cellClass}>
+                    <label key={column.id} htmlFor={id} className={cellClass(compact)}>
                       <Checkbox
                         id={id}
                         aria-label={column.label}
