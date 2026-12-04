@@ -8,6 +8,7 @@ import type { FlowQuestion, PanelContent, PresentedQuestion, RespondentState } f
 interface Item {
   id: string;
   exclusive?: boolean;
+  group?: string;
 }
 
 export type PresentResult =
@@ -17,11 +18,26 @@ export type PresentResult =
   /** The question depends on a test group the respondent has not been assigned to yet. */
   | { kind: 'needs_assignment'; name: string };
 
-/** Shuffles items; exclusive ones ("none of these") stay at the end. */
-function shuffle<T extends Item>(items: T[], seed: string): T[] {
+/**
+ * Shuffles items; exclusive ones ("none of these") stay at the end. Neighbouring items of the
+ * same `group` move as one unit and are shuffled inside it; `keepGroupOrder` shuffles only
+ * inside the units.
+ */
+function shuffle<T extends Item>(items: T[], seed: string, keepGroupOrder = false): T[] {
+  const random = randomFromText(seed);
   const regular = items.filter((item) => !item.exclusive);
   const exclusive = items.filter((item) => item.exclusive);
-  return [...randomFromText(seed).shuffle(regular), ...exclusive];
+  if (!regular.some((item) => item.group !== undefined)) {
+    return [...random.shuffle(regular), ...exclusive];
+  }
+  const units: T[][] = [];
+  for (const item of regular) {
+    const last = units[units.length - 1];
+    if (item.group !== undefined && last?.[0]?.group === item.group) last.push(item);
+    else units.push([item]);
+  }
+  const shuffled = units.map((unit) => random.shuffle(unit));
+  return [...(keepGroupOrder ? shuffled : random.shuffle(shuffled)).flat(), ...exclusive];
 }
 
 /**
@@ -161,7 +177,7 @@ export function presentQuestion(
     config[listKey] = items;
   }
   if (randomize === true || randomizeRows === true) {
-    config[listKey] = shuffle(config[listKey] as Item[], seed);
+    config[listKey] = shuffle(config[listKey] as Item[], seed, config.keepGroupOrder === true);
   }
 
   if (question.type === 'pair_rating') {

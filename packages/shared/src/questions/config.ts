@@ -14,6 +14,11 @@ export const optionSchema = z.object({
   description: z.string().min(1).optional(),
   /** Picture next to the label: a packshot, a logo (served from /media/…). */
   imageUrl: z.string().min(1).optional(),
+  /**
+   * Neighbouring items with the same group stay together when the list is randomised (they
+   * move as one unit and are shuffled inside it).
+   */
+  group: z.string().min(1).optional(),
   /** Selecting it clears and blocks all other options ("None of these"). */
   exclusive: z.boolean().optional(),
 });
@@ -70,6 +75,8 @@ export const gridColumnSchema = optionSchema.extend({
 const choice = z.object({
   options: z.array(optionSchema).min(1).refine(uniqueIds, 'Option ids must be unique'),
   randomize: z.boolean().default(false),
+  /** With groups: shuffle only inside each group, keep the groups in their order. */
+  keepGroupOrder: z.boolean().optional(),
   pipeFrom: pipeSchema.optional(),
 });
 
@@ -77,6 +84,7 @@ const grid = z.object({
   rows: z.array(optionSchema).min(1).refine(uniqueIds, 'Row ids must be unique'),
   columns: z.array(gridColumnSchema).min(2).refine(uniqueIds, 'Column ids must be unique'),
   randomizeRows: z.boolean().default(false),
+  keepGroupOrder: z.boolean().optional(),
   pipeFrom: pipeSchema.optional(),
   /** Rows may stay empty; at least one row must be answered (unless `noneOption` is picked). */
   optionalRows: z.boolean().default(false),

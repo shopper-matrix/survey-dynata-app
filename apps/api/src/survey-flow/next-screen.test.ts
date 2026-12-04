@@ -306,6 +306,38 @@ describe('walkSurvey', () => {
     expect(shown.size).toBe(10);
   });
 
+  it('keeps grouped items together when shuffling', () => {
+    const grouped = [
+      { id: 'a', label: 'A' },
+      { id: 'm', label: 'M', group: 'healthy' },
+      { id: 'h', label: 'H', group: 'healthy' },
+      { id: 'f', label: 'F', group: 'healthy' },
+      { id: 'p', label: 'P' },
+    ];
+    for (const keepGroupOrder of [false, true]) {
+      for (const respondent of ['r1', 'r2', 'r3', 'r4', 'r5']) {
+        const q = question('Q', {
+          type: 'multi_choice',
+          config: { options: grouped, randomize: true, keepGroupOrder },
+        });
+        const flow = { ...survey, blocks: [block('A', [q])] };
+        const s = { ...state({}, { [BLOCK_ORDER_KEY]: ['A'] }), respondentId: respondent };
+        const result = walkSurvey(flow, s).step;
+        const ids =
+          result.kind === 'screen'
+            ? (result.question.config.options as { id: string }[]).map((o) => o.id)
+            : [];
+        const at = ids.map((id) => ['m', 'h', 'f'].includes(id));
+        // The three healthy items are next to each other.
+        expect(at.join('')).toMatch(/^(false)*(true){3}(false)*$/);
+        if (keepGroupOrder) {
+          expect(ids[0]).toBe('a');
+          expect(ids[4]).toBe('p');
+        }
+      }
+    }
+  });
+
   it('applies display logic on earlier answers', () => {
     expect(code(state({ Q1: { optionIds: ['z'] }, Q2: { optionId: 'z' } }))).toBe('Q3');
     expect(code(state({ Q1: { optionIds: ['x'] }, Q2: { optionId: 'x' } }))).toBe(
