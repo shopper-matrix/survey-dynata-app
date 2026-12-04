@@ -76,7 +76,15 @@ export function QuestionView({
   const message = showError && !valid ? invalidMessage(question.type, t) : error;
   const { panel } = question;
   const columns = (question.config.columns as unknown[] | undefined)?.length ?? 0;
-  const wide = panel !== undefined || columns >= 5 || question.type === 'pair_rating';
+  const rows = (question.config.rows as unknown[] | undefined)?.length ?? 0;
+  const options = (question.config.options as unknown[] | undefined)?.length ?? 0;
+  // Wide page: side panels, tables with many columns or rows, long answer lists (2 columns).
+  const wide =
+    panel !== undefined ||
+    columns >= 5 ||
+    rows >= 11 ||
+    options >= 9 ||
+    question.type === 'pair_rating';
 
   return (
     <SurveyLayout
