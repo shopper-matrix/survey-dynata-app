@@ -292,10 +292,10 @@ export function PairRating({ question, value, onChange, labelledBy }: QuestionPr
         {pair.map((item) => (
           <figure
             key={item.id}
-            className="flex flex-col items-center gap-3 rounded-xl border-2 bg-card p-3 sm:p-5"
+            className="flex flex-col items-center gap-3 rounded-xl border-2 bg-card p-3 sm:p-6"
           >
             {item.imageUrl ? (
-              <img src={item.imageUrl} alt="" className="h-36 w-full object-contain sm:h-64" />
+              <img src={item.imageUrl} alt="" className="h-44 w-full object-contain sm:h-80" />
             ) : null}
             <figcaption className="text-center text-base font-semibold sm:text-lg">
               {item.label}

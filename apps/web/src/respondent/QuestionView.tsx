@@ -76,7 +76,7 @@ export function QuestionView({
   const message = showError && !valid ? invalidMessage(question.type, t) : error;
   const { panel } = question;
   const columns = (question.config.columns as unknown[] | undefined)?.length ?? 0;
-  const wide = panel !== undefined || columns >= 5;
+  const wide = panel !== undefined || columns >= 5 || question.type === 'pair_rating';
 
   return (
     <SurveyLayout
