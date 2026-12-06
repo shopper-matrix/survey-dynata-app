@@ -1,5 +1,6 @@
 import type { AnswerValue } from '@survey-dynata/shared';
 import { describe, expect, it } from 'vitest';
+import { deepFreeze } from './load.js';
 import { orderedBlocks, rotateBlocks, walkSurvey } from './next-screen.js';
 import {
   BLOCK_ORDER_KEY,
@@ -8,6 +9,13 @@ import {
   type FlowSurvey,
   type RespondentState,
 } from './types.js';
+
+/**
+ * Walks a frozen copy, as the API's survey cache shares one survey between requests: changing
+ * it while presenting a question throws.
+ */
+const walkFrozen = (flow: FlowSurvey, respondent: RespondentState) =>
+  walkSurvey(deepFreeze(structuredClone(flow)), respondent);
 
 const options = (...ids: string[]) => ids.map((id) => ({ id, label: id.toUpperCase() }));
 
@@ -75,7 +83,7 @@ function state(
   };
 }
 
-const step = (s: RespondentState) => walkSurvey(survey, s).step;
+const step = (s: RespondentState) => walkFrozen(survey, s).step;
 const code = (s: RespondentState) => {
   const result = step(s);
   return result.kind === 'screen' ? result.question.code : result.kind;
@@ -110,7 +118,7 @@ describe('walkSurvey', () => {
     const answers = { G: { rows: { a: ['know'], b: ['know', 'recent'] } } };
     const rows = (columns?: string[]) => {
       const flow = { ...survey, blocks: [block('A', [grid, target(columns)])] };
-      const result = walkSurvey(flow, state(answers, { [BLOCK_ORDER_KEY]: ['A'] })).step;
+      const result = walkFrozen(flow, state(answers, { [BLOCK_ORDER_KEY]: ['A'] })).step;
       return result.kind === 'screen' ? result.question.config.rows : result.kind;
     };
     expect(rows(['recent'])).toEqual(options('b'));
@@ -125,7 +133,7 @@ describe('walkSurvey', () => {
     const flow = { ...survey, blocks: [block('A', [lead])] };
     const shown = (assignments: Record<string, unknown>, language: string | null = null) => {
       const s = { ...state({}, { [BLOCK_ORDER_KEY]: ['A'], ...assignments }), language };
-      const result = walkSurvey(flow, s).step;
+      const result = walkFrozen(flow, s).step;
       return result.kind === 'screen' ? result.question.lead : result.kind;
     };
     expect(shown({ cell: 'A' })).toBe('Situation A');
@@ -141,7 +149,7 @@ describe('walkSurvey', () => {
     const naming = question('N', { type: 'group_naming', config: { source: 'S' } });
     const flow = { ...survey, blocks: [block('A', [sorting, naming])] };
     const at = (answers: Record<string, AnswerValue>) =>
-      walkSurvey(flow, state(answers, { [BLOCK_ORDER_KEY]: ['A'] })).step;
+      walkFrozen(flow, state(answers, { [BLOCK_ORDER_KEY]: ['A'] })).step;
     const shown = at({ S: { groups: [['a', 'c'], ['b']] } });
     expect(shown.kind === 'screen' && shown.question.config.groups).toEqual([['A', 'C'], ['B']]);
     expect(at({ S: { positions: {} } }).kind).toBe('done');
@@ -157,7 +165,7 @@ describe('walkSurvey', () => {
     const flow = { ...survey, blocks: [block('A', [shelf])] };
     const panel = (assignments: Record<string, unknown>) => {
       const s = state({}, { [BLOCK_ORDER_KEY]: ['A'], ...assignments });
-      const result = walkSurvey(flow, s).step;
+      const result = walkFrozen(flow, s).step;
       return result.kind === 'screen' ? result.question.panel : result.kind;
     };
     expect(panel({ cell: 'A' })).toEqual({ text: 'Shelf variants', imageUrl: '/a.webp' });
@@ -197,7 +205,7 @@ describe('walkSurvey', () => {
     });
     const shown = (q: FlowQuestion, answers: Record<string, AnswerValue>, extra = {}) => {
       const flow = { ...survey, blocks: [block('A', [q])] };
-      const result = walkSurvey(flow, state(answers, { [BLOCK_ORDER_KEY]: ['A'], ...extra })).step;
+      const result = walkFrozen(flow, state(answers, { [BLOCK_ORDER_KEY]: ['A'], ...extra })).step;
       if (result.kind !== 'screen') return result.kind;
       const list = (result.question.config.rows ?? result.question.config.options) as {
         id: string;
@@ -206,7 +214,7 @@ describe('walkSurvey', () => {
     };
     const flowWith = (q: FlowQuestion) => ({ ...survey, blocks: [block('A', [first, freq, q])] });
     expect(
-      walkSurvey(
+      walkFrozen(
         flowWith(more),
         state({ H7a: { optionId: 'b' }, D3: { rows: {} } }, { [BLOCK_ORDER_KEY]: ['A'] }),
       ).step,
@@ -215,7 +223,7 @@ describe('walkSurvey', () => {
     });
     const d3 = { D3: { rows: { s1: 'rarely', s2: 'weekly', s3: 'rarely' } } };
     const topOf = (fill: boolean) => {
-      const result = walkSurvey(
+      const result = walkFrozen(
         flowWith(top(fill)),
         state({ H7a: { optionId: 'a' }, ...d3 }, { [BLOCK_ORDER_KEY]: ['A'] }),
       ).step;
@@ -243,7 +251,7 @@ describe('walkSurvey', () => {
       },
     });
     const flow = { ...survey, blocks: [block('A', [freq, top])] };
-    const result = walkSurvey(
+    const result = walkFrozen(
       flow,
       state({ D3: { rows: { s3: 'rarely' } } }, { [BLOCK_ORDER_KEY]: ['A'] }),
     ).step;
@@ -269,7 +277,7 @@ describe('walkSurvey', () => {
     const usual = question('B10', { text: 'Ihr üblicher {{top:A7|Riegel}} fehlt.' });
     const flow = { ...survey, blocks: [block('A', [freq, usual])] };
     const text = (answers: Record<string, AnswerValue>) => {
-      const result = walkSurvey(flow, state(answers, { [BLOCK_ORDER_KEY]: ['A'] })).step;
+      const result = walkFrozen(flow, state(answers, { [BLOCK_ORDER_KEY]: ['A'] })).step;
       return result.kind === 'screen' ? result.question.text : result.kind;
     };
     expect(text({ A7: { rows: { '1': 'monthly', '5': 'weekly' } } })).toBe(
@@ -290,7 +298,7 @@ describe('walkSurvey', () => {
     const shown = new Set<string>();
     const answers: Record<string, AnswerValue> = {};
     for (const q of pairQuestions) {
-      const result = walkSurvey(flow, state(answers, { [BLOCK_ORDER_KEY]: ['A'] })).step;
+      const result = walkFrozen(flow, state(answers, { [BLOCK_ORDER_KEY]: ['A'] })).step;
       expect(result.kind === 'screen' && result.question.code).toBe(q.code);
       const pair =
         result.kind === 'screen' ? (result.question.config.pair as { id: string }[]) : [];
@@ -322,7 +330,7 @@ describe('walkSurvey', () => {
         });
         const flow = { ...survey, blocks: [block('A', [q])] };
         const s = { ...state({}, { [BLOCK_ORDER_KEY]: ['A'] }), respondentId: respondent };
-        const result = walkSurvey(flow, s).step;
+        const result = walkFrozen(flow, s).step;
         const ids =
           result.kind === 'screen'
             ? (result.question.config.options as { id: string }[]).map((o) => o.id)
@@ -351,7 +359,7 @@ describe('walkSurvey', () => {
     });
     const flow = { ...survey, blocks: [block('A', [first, second])] };
     const answers = { F5: { rows: { choco: 'a1', protein: 'a2' } } };
-    const result = walkSurvey(flow, state(answers, { [BLOCK_ORDER_KEY]: ['A'] })).step;
+    const result = walkFrozen(flow, state(answers, { [BLOCK_ORDER_KEY]: ['A'] })).step;
     expect(result.kind === 'screen' && result.question.config.options).toEqual(options('a1', 'a3'));
   });
 
@@ -373,7 +381,7 @@ describe('walkSurvey', () => {
         ...state({ A7: { rows: { '1': 'weekly', '7': 'weekly' } } }, { [BLOCK_ORDER_KEY]: ['A'] }),
         respondentId: respondent,
       };
-      const result = walkSurvey(flow, s).step;
+      const result = walkFrozen(flow, s).step;
       expect(result.kind === 'screen' && result.question.text).toBe('Bites');
     }
   });
@@ -393,7 +401,7 @@ describe('walkSurvey', () => {
   });
 
   it('is done when nothing is left, and lists answered visible questions', () => {
-    const walk = walkSurvey(
+    const walk = walkFrozen(
       survey,
       state(
         { Q1: { optionIds: ['x'] }, Q2: { optionId: 'x' }, Q5: { optionId: '1' } },

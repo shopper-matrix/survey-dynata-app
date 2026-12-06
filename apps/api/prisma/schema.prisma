@@ -105,6 +105,10 @@ model Survey {
   retentionDays   Int?
   /// Programming notes for what the engine cannot express yet.
   notes           String[]     @default([])
+  /// New random value whenever blocks, questions, screening rules or the language,
+  /// translations or assignments change (database triggers, see the migration
+  /// survey_content_version). The API caches the survey flow per version.
+  contentVersion  String       @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   createdAt       DateTime     @default(now())
   updatedAt       DateTime     @updatedAt
 

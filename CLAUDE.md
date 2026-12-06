@@ -138,6 +138,10 @@ pnpm --filter @survey-dynata/e2e e2e  # Playwright, every respondent path (start
   condition evaluator live in `packages/shared` (`answers.ts`, `evaluate-condition.ts`).
   API routes are under `/api/…`; the Vite proxy no longer strips the prefix.
   DB tests run one file at a time (`test:db`), since they share one database.
+  `loadFlowSurvey` caches each survey (frozen; never mutate it) until `Survey.contentVersion`
+  changes; database triggers renew it on every block/question/screening-rule change and on
+  language, translations and assignments. New flow-relevant survey columns must be added to
+  the trigger `survey_flow_fields_changed`.
 - Done since (one commit each): 307, 305 core, 308, 601, 602, 309, 606, 607, 401–406, 603, 604, 605, 501, 502, 503, 504, 701, 702.
   Admin UI lives in `apps/web/src/admin/` (builder tabs: Questions / Quotas / Dynata); per-survey
   provider settings come from the optional `SampleProvider.registerAdminRoutes` hook
