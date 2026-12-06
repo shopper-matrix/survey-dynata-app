@@ -60,8 +60,8 @@ const cellClass = (compact: boolean) => `${baseCell} ${compact ? 'sm:min-h-10' :
 const rowClass = `rounded-xl border-2 bg-card p-4 sm:rounded-none sm:border-0 sm:border-t-2 sm:border-border sm:p-0 sm:odd:bg-muted/40 ${MATRIX}`;
 
 function columnsTemplate(count: number, slanted: boolean) {
-  // Answer columns grow to 5.5 rem at most; the statements take the rest of the line.
-  const answer = slanted ? '3.25rem' : 'minmax(3.25rem, 5.5rem)';
+  // Answer columns grow to 6 rem at most; the statements take the rest of the line.
+  const answer = slanted ? '3.25rem' : 'minmax(3.25rem, 6rem)';
   return { gridTemplateColumns: `minmax(12rem, 1fr) repeat(${String(count)}, ${answer})` };
 }
 
@@ -80,7 +80,7 @@ function RowLabel({ row, id, compact = false }: { row: Item; id: string; compact
     <div
       className={`mb-3 flex items-center gap-3 sm:mb-0 sm:px-4 ${compact ? 'sm:py-1' : 'sm:py-3'}`}
     >
-      <Thumb item={row} className={`${compact ? 'size-8' : 'size-16 sm:size-20'} shrink-0`} />
+      <Thumb item={row} className={`${compact ? 'size-8' : 'h-16 w-24 sm:h-20 sm:w-40'} shrink-0`} />
       <div>
         <p id={id} className="text-lg leading-snug font-medium sm:text-base">
           {row.label}
@@ -99,6 +99,8 @@ function Header({ columns }: { columns: Item[] }) {
   const longest = Math.min(SLANT_WRAP, Math.max(...columns.map((c) => c.label.length)));
   const logo = columns.some((c) => c.imageUrl) ? 3 : 0;
   const height = `${String(Math.ceil((longest * 0.55 + logo + 1.5) * 0.77 + 1))}rem`;
+  // Many upright headers get a smaller font so words like "Schokoriegel" stay whole.
+  const size = columns.length >= 7 ? 'text-xs' : 'text-xs sm:text-sm';
   return (
     <div
       aria-hidden
@@ -122,9 +124,9 @@ function Header({ columns }: { columns: Item[] }) {
         ) : (
           <span
             key={column.id}
-            className="flex flex-col items-center justify-end gap-1 px-1 py-3 text-xs leading-tight [overflow-wrap:anywhere] hyphens-auto sm:text-sm"
+            className={`flex flex-col items-center justify-end gap-1 px-0.5 py-3 leading-tight [overflow-wrap:anywhere] hyphens-auto ${size}`}
           >
-            <Thumb item={column} className="h-8 w-full" />
+            <Thumb item={column} className="h-10 w-full" />
             {column.label}
           </span>
         ),

@@ -163,9 +163,15 @@ export function QuestionView({
 
 type Panel = NonNullable<PresentedQuestion['panel']>;
 
-/** Panel and question side by side on wide screens, or the panel above (`top`, phones). */
+/**
+ * Panel and question side by side on wide screens (a question with the panel on the right
+ * keeps the larger share), or the panel above (`top`, phones).
+ */
 function panelLayout(placement: Panel['placement']): string {
-  return placement === 'top' ? 'grid gap-6' : 'grid gap-6 md:grid-cols-2 md:items-start md:gap-10';
+  if (placement === 'top') return 'grid gap-6';
+  const columns =
+    placement === 'right' ? 'md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]' : 'md:grid-cols-2';
+  return `grid gap-6 md:items-start md:gap-10 ${columns}`;
 }
 
 /** Picture and/or text that stays next to the question (above it on phones). */
@@ -181,14 +187,14 @@ function QuestionPanel({ panel }: { panel: Panel }) {
           <img
             src={panel.imageUrl}
             alt={panel.imageAlt ?? ''}
-            className={`w-full rounded-lg object-contain ${top ? 'max-h-48' : 'max-h-[60svh]'}`}
+            className={`w-full rounded-lg object-contain ${top ? 'max-h-36' : 'max-h-[60svh]'}`}
           />
         </a>
       ) : null}
       {panel.legend ? (
-        <ol className="grid gap-x-4 gap-y-0.5 text-sm sm:grid-cols-2">
+        <ol className="gap-x-4 text-sm sm:columns-2">
           {panel.legend.map((entry, index) => (
-            <li key={entry} className="flex gap-2">
+            <li key={entry} className="flex break-inside-avoid gap-2 py-px">
               <span className="w-5 shrink-0 text-right font-semibold">{index + 1}</span>
               {entry}
             </li>
