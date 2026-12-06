@@ -80,7 +80,10 @@ function RowLabel({ row, id, compact = false }: { row: Item; id: string; compact
     <div
       className={`mb-3 flex items-center gap-3 sm:mb-0 sm:px-4 ${compact ? 'sm:py-1' : 'sm:py-3'}`}
     >
-      <Thumb item={row} className={`${compact ? 'size-8' : 'h-16 w-24 sm:h-20 sm:w-40'} shrink-0`} />
+      <Thumb
+        item={row}
+        className={`${compact ? 'size-8' : 'h-16 w-24 sm:h-20 sm:w-40'} shrink-0`}
+      />
       <div>
         <p id={id} className="text-lg leading-snug font-medium sm:text-base">
           {row.label}
