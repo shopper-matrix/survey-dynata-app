@@ -22,6 +22,8 @@ export interface PanelContent {
   text?: string;
   imageUrl?: string;
   imageAlt?: string;
+  legend?: string[];
+  placement?: 'left' | 'right' | 'top';
 }
 
 export interface Panel extends PanelContent {

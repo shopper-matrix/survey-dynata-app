@@ -27,7 +27,7 @@ export function SurveyLayout({
   aside,
   wide = false,
 }: SurveyLayoutProps) {
-  const width = wide ? 'max-w-5xl' : 'max-w-xl';
+  const width = wide ? 'max-w-6xl' : 'max-w-xl';
   return (
     <div className="flex min-h-svh flex-col bg-background text-foreground">
       <header className="sticky top-0 z-10 bg-background">

@@ -30,7 +30,7 @@ export function Info({ question, value, onChange }: QuestionProps) {
         {field<string>(question, 'body')}
       </p>
       {imageUrl ? (
-        <img src={imageUrl} alt="" className="mt-6 max-h-72 w-full object-contain" />
+        <img src={imageUrl} alt="" className="mt-6 max-h-[70svh] w-full object-contain" />
       ) : null}
     </>
   );

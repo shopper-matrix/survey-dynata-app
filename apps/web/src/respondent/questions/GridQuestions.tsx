@@ -5,8 +5,10 @@ import { BIG_CHECKBOX, BIG_RADIO } from './controls';
 import { field, without, type Item, type QuestionProps } from './types';
 
 // Grids: below 640 px every row is a card with full-width answers; from 640 px a table with one
-// column per answer (bold lines, zebra rows, large controls). Many columns get slanted
-// headers; `display: 'select'` turns a single-answer grid into one drop-down per row.
+// column per answer (bold lines, zebra rows, large controls). Answer columns stay narrow so
+// the statements get the width; many columns without pictures get slanted headers, columns
+// with pictures (logos) an upright header. `display: 'select'` turns a single-answer grid into
+// one drop-down per row.
 
 interface Column extends Item {
   onlyOneRow?: boolean;
@@ -19,10 +21,12 @@ interface GridValue {
 }
 
 /**
- * From this many columns the table headers are slanted (e.g. 13 brands); fewer columns share
- * the wide page and wrap their headers instead.
+ * From this many columns the table headers are slanted, unless the columns have pictures;
+ * fewer columns wrap their headers instead.
  */
 const SLANTED_FROM = 9;
+const isSlanted = (columns: Item[]) =>
+  columns.length >= SLANTED_FROM && !columns.some((column) => column.imageUrl);
 /** Longest slanted header in characters before it wraps onto a second line. */
 const SLANT_WRAP = 18;
 
@@ -56,8 +60,9 @@ const cellClass = (compact: boolean) => `${baseCell} ${compact ? 'sm:min-h-10' :
 const rowClass = `rounded-xl border-2 bg-card p-4 sm:rounded-none sm:border-0 sm:border-t-2 sm:border-border sm:p-0 sm:odd:bg-muted/40 ${MATRIX}`;
 
 function columnsTemplate(count: number, slanted: boolean) {
-  const answer = slanted ? '3.25rem' : 'minmax(0, 1fr)';
-  return { gridTemplateColumns: `minmax(9rem, 2fr) repeat(${String(count)}, ${answer})` };
+  // Answer columns grow to 5.5 rem at most; the statements take the rest of the line.
+  const answer = slanted ? '3.25rem' : 'minmax(3.25rem, 5.5rem)';
+  return { gridTemplateColumns: `minmax(12rem, 1fr) repeat(${String(count)}, ${answer})` };
 }
 
 function Thumb({ item, className }: { item: Item; className: string }) {
@@ -75,7 +80,7 @@ function RowLabel({ row, id, compact = false }: { row: Item; id: string; compact
     <div
       className={`mb-3 flex items-center gap-3 sm:mb-0 sm:px-4 ${compact ? 'sm:py-1' : 'sm:py-3'}`}
     >
-      <Thumb item={row} className={`${compact ? 'size-8' : 'size-12'} shrink-0`} />
+      <Thumb item={row} className={`${compact ? 'size-8' : 'size-16 sm:size-20'} shrink-0`} />
       <div>
         <p id={id} className="text-lg leading-snug font-medium sm:text-base">
           {row.label}
@@ -89,7 +94,7 @@ function RowLabel({ row, id, compact = false }: { row: Item; id: string; compact
 }
 
 function Header({ columns }: { columns: Item[] }) {
-  const slanted = columns.length >= SLANTED_FROM;
+  const slanted = isSlanted(columns);
   // Tall enough for the longest (wrapped) header at 50°, so nothing is cut off at the top.
   const longest = Math.min(SLANT_WRAP, Math.max(...columns.map((c) => c.label.length)));
   const logo = columns.some((c) => c.imageUrl) ? 3 : 0;
@@ -115,8 +120,11 @@ function Header({ columns }: { columns: Item[] }) {
             </span>
           </span>
         ) : (
-          <span key={column.id} className="flex flex-col items-center gap-1 px-1 py-3">
-            <Thumb item={column} className="h-8 w-16" />
+          <span
+            key={column.id}
+            className="flex flex-col items-center justify-end gap-1 px-1 py-3 text-xs leading-tight [overflow-wrap:anywhere] hyphens-auto sm:text-sm"
+          >
+            <Thumb item={column} className="h-8 w-full" />
             {column.label}
           </span>
         ),
@@ -158,7 +166,7 @@ function NoneOption({
 
 function Table({ columns, children }: { columns: Item[]; children: ReactNode }) {
   // Slanted headers lean to the right: leave room so the last ones are not cut off.
-  const room = columns.length >= SLANTED_FROM ? 'sm:pr-24' : '';
+  const room = isSlanted(columns) ? 'sm:pr-24' : '';
   return (
     <div className={`grid gap-4 sm:gap-0 ${TABLE} ${room}`}>
       <Header columns={columns} />
@@ -173,16 +181,20 @@ function SelectGrid({ question, value, onChange, describedBy, t }: QuestionProps
   const columns = field<Column[]>(question, 'columns');
   const answers = ((value as GridValue | undefined)?.rows ?? {}) as Record<string, string>;
   const number = (index: number) => `${String(index + 1)}  `;
+  // A panel legend (e.g. below a floor plan) already lists the numbered answers.
+  const listed = question.panel?.legend !== undefined;
   return (
     <div className="grid gap-4">
-      <ol className="grid gap-1 rounded-xl border-2 bg-muted/40 p-4 text-base sm:grid-cols-2">
-        {columns.map((column, index) => (
-          <li key={column.id}>
-            <span className="font-medium">{number(index)}</span>
-            {column.label}
-          </li>
-        ))}
-      </ol>
+      {listed ? null : (
+        <ol className="grid gap-1 rounded-xl border-2 bg-muted/40 p-4 text-base sm:grid-cols-2">
+          {columns.map((column, index) => (
+            <li key={column.id}>
+              <span className="font-medium">{number(index)}</span>
+              {column.label}
+            </li>
+          ))}
+        </ol>
+      )}
       <div className={`grid gap-3 sm:gap-0 ${TABLE}`}>
         {rows.map((row) => {
           const id = `${question.code}-${row.id}`;
@@ -228,7 +240,7 @@ export function GridSingle(props: QuestionProps) {
   const current = value as GridValue | undefined;
   const answers = (current?.rows ?? {}) as Record<string, string>;
   const onlyOne = new Set(columns.filter((c) => c.onlyOneRow).map((c) => c.id));
-  const slanted = columns.length >= SLANTED_FROM;
+  const slanted = isSlanted(columns);
   const compact = rows.length >= LONG_TABLE;
   if (field<string | undefined>(question, 'display') === 'select') return <SelectGrid {...props} />;
 
@@ -294,7 +306,7 @@ export function GridMulti({ question, value, onChange, describedBy, t }: Questio
   const exclusive = new Set(columns.filter((c) => c.exclusive).map((c) => c.id));
   const onlyOne = new Set(columns.filter((c) => c.onlyOneRow).map((c) => c.id));
   const label = (id: string) => columns.find((c) => c.id === id)?.label ?? id;
-  const slanted = columns.length >= SLANTED_FROM;
+  const slanted = isSlanted(columns);
   const compact = rows.length >= LONG_TABLE;
 
   function toggle(rowId: string, columnId: string, checked: boolean) {

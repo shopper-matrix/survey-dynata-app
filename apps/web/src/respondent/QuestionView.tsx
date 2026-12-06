@@ -78,9 +78,11 @@ export function QuestionView({
   const columns = (question.config.columns as unknown[] | undefined)?.length ?? 0;
   const rows = (question.config.rows as unknown[] | undefined)?.length ?? 0;
   const options = (question.config.options as unknown[] | undefined)?.length ?? 0;
-  // Wide page: side panels, tables with many columns or rows, long answer lists (2 columns).
+  // Wide page: panels, tables with many columns or rows, long answer lists (2 columns),
+  // pictures on info screens.
   const wide =
     panel !== undefined ||
+    (question.type === 'info' && question.config.imageUrl !== undefined) ||
     columns >= 5 ||
     rows >= 11 ||
     options >= 9 ||
@@ -107,9 +109,9 @@ export function QuestionView({
         </PrimaryButton>
       }
     >
-      <div className={panel ? 'grid gap-6 md:grid-cols-2 md:items-start md:gap-10' : ''}>
+      <div className={panel ? panelLayout(panel.placement) : ''}>
         {panel ? <QuestionPanel panel={panel} /> : null}
-        <div>
+        <div className={panel?.placement === 'right' ? 'md:order-first' : ''}>
           {question.lead ? (
             <p className="mb-3 leading-relaxed whitespace-pre-line text-muted-foreground">
               {question.lead}
@@ -159,19 +161,39 @@ export function QuestionView({
   );
 }
 
+type Panel = NonNullable<PresentedQuestion['panel']>;
+
+/** Panel and question side by side on wide screens, or the panel above (`top`, phones). */
+function panelLayout(placement: Panel['placement']): string {
+  return placement === 'top' ? 'grid gap-6' : 'grid gap-6 md:grid-cols-2 md:items-start md:gap-10';
+}
+
 /** Picture and/or text that stays next to the question (above it on phones). */
-function QuestionPanel({ panel }: { panel: NonNullable<PresentedQuestion['panel']> }) {
+function QuestionPanel({ panel }: { panel: Panel }) {
+  const top = panel.placement === 'top';
   return (
-    <aside className="grid gap-4 rounded-xl border-2 bg-muted/30 p-4 md:sticky md:top-6">
+    <aside
+      className={`grid gap-4 rounded-xl border-2 bg-muted/30 p-4 ${top ? '' : 'md:sticky md:top-6'}`}
+    >
       {panel.imageUrl ? (
         // Tap or click to see the picture full size (e.g. the shelf variants on a phone).
         <a href={panel.imageUrl} target="_blank" rel="noreferrer" className="block cursor-zoom-in">
           <img
             src={panel.imageUrl}
             alt={panel.imageAlt ?? ''}
-            className="max-h-[60svh] w-full rounded-lg object-contain"
+            className={`w-full rounded-lg object-contain ${top ? 'max-h-48' : 'max-h-[60svh]'}`}
           />
         </a>
+      ) : null}
+      {panel.legend ? (
+        <ol className="grid gap-x-4 gap-y-0.5 text-sm sm:grid-cols-2">
+          {panel.legend.map((entry, index) => (
+            <li key={entry} className="flex gap-2">
+              <span className="w-5 shrink-0 text-right font-semibold">{index + 1}</span>
+              {entry}
+            </li>
+          ))}
+        </ol>
       ) : null}
       {panel.text ? (
         <p className="text-base leading-relaxed whitespace-pre-line">{panel.text}</p>

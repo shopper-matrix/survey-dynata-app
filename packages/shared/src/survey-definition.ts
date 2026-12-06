@@ -23,13 +23,18 @@ const panelContent = z.object({
   text: z.string().min(1).optional(),
   imageUrl: z.string().min(1).optional(),
   imageAlt: z.string().min(1).optional(),
+  /** Numbered key below the picture (e.g. the areas of a floor plan). */
+  legend: z.array(z.string().min(1)).min(1).optional(),
 });
 
 /**
- * Picture and/or text shown next to the question (left half on wide screens, above it on
- * phones) and kept while it is answered; `bySplit` picks the content by the respondent's split.
+ * Picture and/or text shown next to the question and kept while it is answered: on wide
+ * screens in the left (default) or right half, or above the question (`top`, so a wide table
+ * keeps the full width); always above it on phones. `bySplit` picks the content by the
+ * respondent's split.
  */
 export const panelSchema = panelContent.extend({
+  placement: z.enum(['left', 'right', 'top']).optional(),
   bySplit: z.object({ assignment: code, variants: z.record(z.string(), panelContent) }).optional(),
 });
 

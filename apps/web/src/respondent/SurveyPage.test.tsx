@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SurveyPage } from './SurveyPage';
@@ -204,5 +204,40 @@ describe('SurveyPage languages (DSA-406)', () => {
     render(<SurveyPage />);
     expect(await screen.findByRole('img', { name: 'Four shelves' })).toBeDefined();
     expect(screen.getByText('A: one world')).toBeDefined();
+  });
+
+  it('lists the numbered key below the panel picture instead of above the drop-downs', async () => {
+    stubApi({
+      questions: {
+        done: false,
+        progress: 10,
+        question: {
+          code: 'F5',
+          type: 'grid_single',
+          text: 'Where do you look first?',
+          panel: {
+            imageUrl: '/media/plan.webp',
+            imageAlt: 'Floor plan',
+            legend: ['Fruit', 'Bread'],
+          },
+          config: {
+            display: 'select',
+            rows: [{ id: 'r', label: 'Protein bars' }],
+            columns: [
+              { id: '1', label: 'Fruit' },
+              { id: '2', label: 'Bread' },
+            ],
+          },
+        },
+      },
+    });
+    render(<SurveyPage />);
+    const key = await screen.findByRole('list');
+    expect(
+      within(key)
+        .getAllByRole('listitem')
+        .map((item) => item.textContent),
+    ).toEqual(['1Fruit', '2Bread']);
+    expect(screen.getByRole('combobox')).toBeDefined();
   });
 });
