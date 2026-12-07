@@ -237,6 +237,26 @@ describe('walkSurvey', () => {
     expect(shown(split, {})).toBe('needs_assignment');
   });
 
+  it('shows a mapping only the stimuli of its split, e.g. 16 of 34 bars', () => {
+    const mapping = question('E3', {
+      type: 'mapping',
+      config: {
+        stimuli: options('b1', 'b2', 'b3', 'b4'),
+        mobile: 'sliders',
+        pipeFrom: { assignment: 'cell' },
+      },
+    });
+    const flow = { ...survey, blocks: [block('A', [mapping])] };
+    const result = walkFrozen(
+      flow,
+      state({}, { [BLOCK_ORDER_KEY]: ['A'], cell: ['b2', 'b4'] }),
+    ).step;
+    expect(result).toMatchObject({
+      kind: 'screen',
+      question: { config: { stimuli: [{ id: 'b2' }, { id: 'b4' }] } },
+    });
+  });
+
   it('tops up a top-N pipe with random other rows', () => {
     const freq = question('D3', {
       type: 'grid_single',
