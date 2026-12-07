@@ -11,8 +11,11 @@ interface SurveyLayoutProps {
   footer?: ReactNode;
   /** Shown above the content on the right, e.g. the language switch. */
   aside?: ReactNode;
-  /** Wider content column for side-by-side panels and tables with many columns. */
-  wide?: boolean;
+  /**
+   * Content width: `narrow` (36 rem) for single questions, `wide` for side-by-side panels and
+   * long lists, `table` (the widest) so table rows fit on one line.
+   */
+  width?: 'narrow' | 'wide' | 'table';
 }
 
 /**
@@ -25,9 +28,9 @@ export function SurveyLayout({
   children,
   footer,
   aside,
-  wide = false,
+  width: size = 'narrow',
 }: SurveyLayoutProps) {
-  const width = wide ? 'max-w-6xl' : 'max-w-xl';
+  const width = { narrow: 'max-w-xl', wide: 'max-w-6xl', table: 'max-w-7xl' }[size];
   return (
     <div className="flex min-h-svh flex-col bg-background text-foreground">
       <header className="sticky top-0 z-10 bg-background">

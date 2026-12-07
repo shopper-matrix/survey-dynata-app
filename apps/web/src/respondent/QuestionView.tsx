@@ -78,8 +78,11 @@ export function QuestionView({
   const columns = (question.config.columns as unknown[] | undefined)?.length ?? 0;
   const rows = (question.config.rows as unknown[] | undefined)?.length ?? 0;
   const options = (question.config.options as unknown[] | undefined)?.length ?? 0;
-  // Wide page: panels, tables with many columns or rows, long answer lists (2 columns),
-  // pictures on info screens.
+  // Tables get the widest page so rows fit on one line; panels, long answer lists (2 columns),
+  // pictures on info screens and picture pairs a wide one.
+  const table =
+    (question.type === 'grid_single' || question.type === 'grid_multi') &&
+    question.config.display !== 'select';
   const wide =
     panel !== undefined ||
     (question.type === 'info' && question.config.imageUrl !== undefined) ||
@@ -90,7 +93,7 @@ export function QuestionView({
 
   return (
     <SurveyLayout
-      wide={wide}
+      width={table ? 'table' : wide ? 'wide' : 'narrow'}
       aside={aside}
       progress={progress}
       progressLabel={t.progress}
@@ -121,10 +124,11 @@ export function QuestionView({
             id={headingId}
             ref={heading}
             tabIndex={-1}
-            className="text-lg leading-snug font-semibold outline-none sm:text-xl"
+            className="text-lg leading-snug font-semibold whitespace-pre-line outline-none sm:text-xl"
           >
             {question.text}
           </h1>
+          <MultipleAnswersHint question={question} t={t} />
           <div className="mt-6">
             <QuestionRenderer
               question={question}
@@ -159,6 +163,18 @@ export function QuestionView({
       </div>
     </SurveyLayout>
   );
+}
+
+/** Tells respondents when more than one answer is allowed (and how many, if limited). */
+function MultipleAnswersHint({ question, t }: { question: PresentedQuestion; t: Messages }) {
+  const max = question.config.maxSelected;
+  let hint: string | null = null;
+  if (question.type === 'multi_choice') {
+    hint = typeof max === 'number' ? t.multipleAnswersUpTo(max) : t.multipleAnswers;
+  } else if (question.type === 'grid_multi') {
+    hint = t.multipleAnswersPerRow;
+  }
+  return hint ? <p className="mt-2 text-sm text-muted-foreground">{hint}</p> : null;
 }
 
 type Panel = NonNullable<PresentedQuestion['panel']>;

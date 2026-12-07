@@ -49,6 +49,9 @@ export const en = {
   progress: 'Survey progress',
   language: 'Language',
   selectPlaceholder: 'Please choose',
+  multipleAnswers: 'Multiple answers possible.',
+  multipleAnswersUpTo: (n: number) => `Up to ${String(n)} answers possible.`,
+  multipleAnswersPerRow: 'Multiple answers per row possible.',
   groupName: (n: number) => `Name for group ${String(n)}`,
   groupNameOptional: 'If no name comes to mind, leave the field empty.',
   impliesHint: (column: string, missing: string[]) =>
@@ -119,6 +122,9 @@ export const de: Messages = {
   progress: 'Fortschritt der Umfrage',
   language: 'Sprache',
   selectPlaceholder: 'Bitte auswählen',
+  multipleAnswers: 'Mehrfachantworten möglich.',
+  multipleAnswersUpTo: (n: number) => `Bis zu ${String(n)} Antworten möglich.`,
+  multipleAnswersPerRow: 'Mehrere Antworten pro Zeile möglich.',
   groupName: (n: number) => `Name für Gruppe ${String(n)}`,
   groupNameOptional: 'Wenn Ihnen kein Name einfällt, lassen Sie das Feld leer.',
   impliesHint: (column: string, missing: string[]) =>

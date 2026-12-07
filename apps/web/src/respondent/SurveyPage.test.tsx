@@ -206,6 +206,30 @@ describe('SurveyPage languages (DSA-406)', () => {
     expect(screen.getByText('A: one world')).toBeDefined();
   });
 
+  it('says when more than one answer is allowed, and how many', async () => {
+    const question = (type: string, config: Record<string, unknown>) => ({
+      questions: {
+        done: false,
+        progress: 10,
+        language: 'de',
+        question: { code: 'Q', type, text: 'Frage', config },
+      },
+    });
+    stubApi(question('multi_choice', { options: [{ id: '1', label: 'A' }], maxSelected: 3 }));
+    const { unmount } = render(<SurveyPage />);
+    expect(await screen.findByText('Bis zu 3 Antworten möglich.')).toBeDefined();
+    unmount();
+
+    stubApi(
+      question('grid_multi', {
+        rows: [{ id: 'r', label: 'R' }],
+        columns: [{ id: 'c', label: 'C' }],
+      }),
+    );
+    render(<SurveyPage />);
+    expect(await screen.findByText('Mehrere Antworten pro Zeile möglich.')).toBeDefined();
+  });
+
   it('lists the numbered key below the panel picture instead of above the drop-downs', async () => {
     stubApi({
       questions: {

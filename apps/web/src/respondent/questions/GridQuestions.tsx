@@ -60,8 +60,10 @@ const cellClass = (compact: boolean) => `${baseCell} ${compact ? 'sm:min-h-10' :
 const rowClass = `rounded-xl border-2 bg-card p-4 sm:rounded-none sm:border-0 sm:border-t-2 sm:border-border sm:p-0 sm:odd:bg-muted/40 ${MATRIX}`;
 
 function columnsTemplate(count: number, slanted: boolean) {
-  // Answer columns grow to 6 rem at most; the statements take the rest of the line.
-  const answer = slanted ? '3.25rem' : 'minmax(3.25rem, 6rem)';
+  // Answer columns grow to 6 rem at most (7 rem for few columns, so their headers fit on one
+  // or two lines); the statements take the rest of the line.
+  const widest = count < 7 ? '7rem' : '6rem';
+  const answer = slanted ? '3.25rem' : `minmax(3.25rem, ${widest})`;
   return { gridTemplateColumns: `minmax(12rem, 1fr) repeat(${String(count)}, ${answer})` };
 }
 
