@@ -1,6 +1,8 @@
+import type { ReactNode } from 'react';
 import { Checkbox } from '@/components/ui/checkbox';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { OptionCard } from '@/components/survey/OptionCard';
+import { PictureCard } from '@/components/survey/PictureCard';
 import { BIG_CHECKBOX, BIG_RADIO } from './controls';
 import { field, type Item, type QuestionProps } from './types';
 
@@ -8,8 +10,37 @@ const optionId = (question: QuestionProps['question'], id: string) => `${questio
 
 /** From this many answers the list gets two columns and smaller cards (fits one screen). */
 const LONG_LIST = 9;
-const listClass = (count: number) =>
-  count >= LONG_LIST ? 'grid gap-2 sm:grid-cols-2' : 'grid gap-3';
+const cards = (question: QuestionProps['question']) => question.config.display === 'cards';
+const listClass = (question: QuestionProps['question'], count: number) => {
+  if (cards(question)) return 'grid gap-4 sm:grid-cols-2';
+  return count >= LONG_LIST ? 'grid gap-2 sm:grid-cols-2' : 'grid gap-3';
+};
+
+/** One answer: a picture card (`display: 'cards'`) or a row in the answer list. */
+function Answer({
+  question,
+  option,
+  count,
+  control,
+}: {
+  question: QuestionProps['question'];
+  option: Item;
+  count: number;
+  control: ReactNode;
+}) {
+  const props = {
+    htmlFor: optionId(question, option.id),
+    label: option.label,
+    description: option.description,
+    imageUrl: option.imageUrl,
+    control,
+  };
+  return cards(question) ? (
+    <PictureCard {...props} />
+  ) : (
+    <OptionCard {...props} compact={count >= LONG_LIST} />
+  );
+}
 
 export function SingleChoice({
   question,
@@ -28,16 +59,14 @@ export function SingleChoice({
       aria-labelledby={labelledBy}
       aria-describedby={describedBy}
       aria-invalid={describedBy !== undefined}
-      className={listClass(options.length)}
+      className={listClass(question, options.length)}
     >
       {options.map((option) => (
-        <OptionCard
+        <Answer
           key={option.id}
-          htmlFor={optionId(question, option.id)}
-          label={option.label}
-          description={option.description}
-          imageUrl={option.imageUrl}
-          compact={options.length >= LONG_LIST}
+          question={question}
+          option={option}
+          count={options.length}
           control={
             <RadioGroupItem
               id={optionId(question, option.id)}
@@ -68,16 +97,14 @@ export function MultiChoice({ question, value, onChange, labelledBy, describedBy
       role="group"
       aria-labelledby={labelledBy}
       aria-describedby={describedBy}
-      className={listClass(options.length)}
+      className={listClass(question, options.length)}
     >
       {options.map((option) => (
-        <OptionCard
+        <Answer
           key={option.id}
-          htmlFor={optionId(question, option.id)}
-          label={option.label}
-          description={option.description}
-          imageUrl={option.imageUrl}
-          compact={options.length >= LONG_LIST}
+          question={question}
+          option={option}
+          count={options.length}
           control={
             <Checkbox
               id={optionId(question, option.id)}

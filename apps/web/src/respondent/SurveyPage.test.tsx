@@ -206,6 +206,32 @@ describe('SurveyPage languages (DSA-406)', () => {
     expect(screen.getByText('A: one world')).toBeDefined();
   });
 
+  it('shows picture cards with their explanation, selectable by tapping the card', async () => {
+    stubApi({
+      questions: {
+        done: false,
+        progress: 10,
+        question: {
+          code: 'F7a',
+          type: 'single_choice',
+          text: 'Which shelf is fastest?',
+          config: {
+            display: 'cards',
+            options: [
+              { id: '1', label: 'A', description: 'One bar world', imageUrl: '/media/a.webp' },
+              { id: '2', label: 'B', description: 'By shelf', imageUrl: '/media/b.webp' },
+            ],
+          },
+        },
+      },
+    });
+    const { container } = render(<SurveyPage />);
+    expect(await screen.findByText('One bar world')).toBeDefined();
+    expect(container.querySelectorAll('img[src^="/media/"]')).toHaveLength(2);
+    await userEvent.click(screen.getByText('By shelf'));
+    expect(screen.getByRole('radio', { name: /B/ }).getAttribute('data-state')).toBe('checked');
+  });
+
   it('says when more than one answer is allowed, and how many', async () => {
     const question = (type: string, config: Record<string, unknown>) => ({
       questions: {

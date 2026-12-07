@@ -79,7 +79,7 @@ export function QuestionView({
   const rows = (question.config.rows as unknown[] | undefined)?.length ?? 0;
   const options = (question.config.options as unknown[] | undefined)?.length ?? 0;
   // Tables get the widest page so rows fit on one line; panels, long answer lists (2 columns),
-  // pictures on info screens and picture pairs a wide one.
+  // pictures on info screens, picture cards and picture pairs a wide one.
   const table =
     (question.type === 'grid_single' || question.type === 'grid_multi') &&
     question.config.display !== 'select';
@@ -89,6 +89,7 @@ export function QuestionView({
     columns >= 5 ||
     rows >= 11 ||
     options >= 9 ||
+    question.config.display === 'cards' ||
     question.type === 'pair_rating';
 
   return (

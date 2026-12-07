@@ -82,6 +82,11 @@ const choice = z.object({
   /** With groups: shuffle only inside each group, keep the groups in their order. */
   keepGroupOrder: z.boolean().optional(),
   pipeFrom: pipeSchema.optional(),
+  /**
+   * `cards`: large selectable pictures (each option's imageUrl) with label and description
+   * under each, two per row, e.g. shelf variants to compare. Default: a list of answer rows.
+   */
+  display: z.enum(['list', 'cards']).optional(),
 });
 
 const grid = z.object({
