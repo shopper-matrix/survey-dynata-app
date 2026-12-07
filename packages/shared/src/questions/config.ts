@@ -191,8 +191,6 @@ export const questionConfigSchemas = {
     yAxis: z.object({ bottom: text, top: text }).optional(),
     mobile: z.enum(['sorting', 'sliders']),
     groups: z.object({ min: z.int().min(2), max: z.int().min(2) }).optional(),
-    /** Show only some stimuli, e.g. 16 of 34 bars per respondent from a balanced split. */
-    pipeFrom: pipeSchema.optional(),
   }),
 
   /** Click a zone on an image, once per target (e.g. "where do you look for X?"). */

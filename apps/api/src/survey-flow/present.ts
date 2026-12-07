@@ -177,11 +177,7 @@ export function presentQuestion(
     assignment?: string;
   } & Record<string, unknown>;
   const seed = `${state.respondentId}:${question.code}`;
-  const listKey = question.type.startsWith('grid_')
-    ? 'rows'
-    : question.type === 'mapping'
-      ? 'stimuli'
-      : 'options';
+  const listKey = question.type.startsWith('grid_') ? 'rows' : 'options';
 
   if (pipeFrom) {
     const all = config[listKey] as Item[];
