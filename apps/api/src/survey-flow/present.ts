@@ -195,8 +195,22 @@ export function presentQuestion(
 
   if (question.type === 'pair_rating') {
     const stimuli = config.stimuli as Item[];
-    const pairs = stimuli.flatMap((a, i) => stimuli.slice(i + 1).map((b) => [a, b]));
-    // One random order of all pairs per respondent and group: questions never repeat a pair.
+    let pairs: Item[][];
+    if (assignment) {
+      // The respondent's pairs from a balanced split ("a+b" ids): every pair is rated about
+      // equally often.
+      const value = state.assignments[assignment];
+      if (value === undefined) return { kind: 'needs_assignment', name: assignment };
+      const byId = new Map(stimuli.map((stimulus) => [stimulus.id, stimulus]));
+      pairs = (Array.isArray(value) ? value : [value]).map((pair) =>
+        String(pair)
+          .split('+')
+          .flatMap((id) => byId.get(id) ?? []),
+      );
+    } else {
+      pairs = stimuli.flatMap((a, i) => stimuli.slice(i + 1).map((b) => [a, b]));
+    }
+    // One random order of the pairs per respondent and group: questions never repeat a pair.
     const random = randomFromText(`${state.respondentId}:pairs:${String(config.group)}`);
     const [a, b] = random.shuffle(pairs)[config.index as number] ?? [];
     if (!a || !b) return { kind: 'empty' };

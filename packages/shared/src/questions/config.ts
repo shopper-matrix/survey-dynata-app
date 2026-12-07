@@ -255,6 +255,12 @@ export const questionConfigSchemas = {
       stimuli: stimuli.refine((list) => list.length >= 2, 'At least two stimuli'),
       group: z.string().min(1),
       index: z.int().min(0),
+      /**
+       * Pairs from a balanced split (each value "a+b", two stimulus ids) instead of a random
+       * draw from all pairs, so every pair is rated about equally often. `index` picks one of
+       * the respondent's pairs.
+       */
+      assignment: z.string().min(1).optional(),
       min: z.int().default(1),
       max: z.int().default(20),
       lowLabel: text,

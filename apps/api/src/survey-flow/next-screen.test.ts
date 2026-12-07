@@ -314,6 +314,48 @@ describe('walkSurvey', () => {
     expect(shown.size).toBe(10);
   });
 
+  it('shows the pairs of a balanced split when the pair rating names one', () => {
+    const stimuli = options('a', 'b', 'c', 'd');
+    const pairQuestions = [0, 1].map((index) =>
+      question(`P${String(index)}`, {
+        type: 'pair_rating',
+        config: {
+          stimuli,
+          group: 'sim',
+          index,
+          assignment: 'pairs',
+          min: 0,
+          max: 20,
+          lowLabel: 'x',
+          highLabel: 'y',
+        },
+      }),
+    );
+    const flow = { ...survey, blocks: [block('A', pairQuestions)] };
+    expect(walkFrozen(flow, state({}, { [BLOCK_ORDER_KEY]: ['A'] })).step).toEqual({
+      kind: 'needs_assignment',
+      name: 'pairs',
+    });
+    const shown: string[] = [];
+    const answers: Record<string, AnswerValue> = {};
+    for (const q of pairQuestions) {
+      const result = walkFrozen(
+        flow,
+        state(answers, { [BLOCK_ORDER_KEY]: ['A'], pairs: ['a+c', 'b+d'] }),
+      ).step;
+      const pair =
+        result.kind === 'screen' ? (result.question.config.pair as { id: string }[]) : [];
+      shown.push(
+        pair
+          .map((item) => item.id)
+          .sort()
+          .join('+'),
+      );
+      answers[q.code] = { pair: pair.map((item) => item.id), value: 0 };
+    }
+    expect(shown.sort()).toEqual(['a+c', 'b+d']);
+  });
+
   it('keeps grouped items together when shuffling', () => {
     const grouped = [
       { id: 'a', label: 'A' },

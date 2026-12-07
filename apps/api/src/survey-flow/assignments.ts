@@ -19,21 +19,29 @@ export function stratumOf(assignment: FlowAssignment, state: RespondentState): s
     .join('|');
 }
 
+/**
+ * How often each value was given so far in the stratum, in one query: an assignment can have
+ * hundreds of values (e.g. 561 bar pairs), one count per value would be too slow.
+ */
 async function usage(
   db: PrismaClient,
   surveyId: string,
   assignment: FlowAssignment,
   stratum: string,
-  value: string,
-): Promise<number> {
-  const inStratum: Prisma.RespondentWhereInput = {
-    assignments: { path: [STRATA_KEY, assignment.name], equals: stratum },
-  };
-  const hasValue: Prisma.RespondentWhereInput =
-    assignment.pick > 1
-      ? { assignments: { path: [assignment.name], array_contains: [value] } }
-      : { assignments: { path: [assignment.name], equals: value } };
-  return db.respondent.count({ where: { surveyId, AND: [inStratum, hasValue] } });
+): Promise<Map<string, number>> {
+  const rows = await db.$queryRaw<{ value: string; count: number }[]>`
+    SELECT x.value, count(*)::int AS count
+    FROM "Respondent" r,
+      jsonb_array_elements_text(
+        CASE jsonb_typeof(r."assignments" -> ${assignment.name})
+          WHEN 'array' THEN r."assignments" -> ${assignment.name}
+          ELSE jsonb_build_array(r."assignments" -> ${assignment.name})
+        END
+      ) AS x(value)
+    WHERE r."surveyId" = ${surveyId}::uuid
+      AND r."assignments" -> ${STRATA_KEY} ->> ${assignment.name} = ${stratum}
+    GROUP BY x.value`;
+  return new Map(rows.map((row) => [row.value, row.count]));
 }
 
 /** Picks the value(s) for one test group and stores them on the respondent. */
@@ -44,13 +52,12 @@ export async function assign(
   state: RespondentState,
 ): Promise<void> {
   const stratum = stratumOf(assignment, state);
-  const counts = await Promise.all(
-    assignment.values.map(async (value) => ({
-      value,
-      count: await usage(db, surveyId, assignment, stratum, value),
-      tieBreak: randomInt(1_000_000),
-    })),
-  );
+  const used = await usage(db, surveyId, assignment, stratum);
+  const counts = assignment.values.map((value) => ({
+    value,
+    count: used.get(value) ?? 0,
+    tieBreak: randomInt(1_000_000),
+  }));
   const chosen = counts
     .sort((a, b) => a.count - b.count || a.tieBreak - b.tieBreak)
     .slice(0, assignment.pick)

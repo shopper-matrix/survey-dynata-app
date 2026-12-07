@@ -230,6 +230,10 @@ export const surveyDefinitionSchema = z
             }
           }
         }
+        if (question.type === 'pair_rating') {
+          const issue = pairSplitIssue(question.config, definition.assignments);
+          if (issue) ctx.addIssue({ code: 'custom', message: `${question.code}: ${issue}` });
+        }
         if (question.type === 'group_naming') {
           const source = questions.find(
             (other) => other.code === (question.config as { source: string }).source,
@@ -290,4 +294,29 @@ function attentionAnswerIssue(question: {
   return answer.expected.every((id) => valid.has(id))
     ? null
     : 'attentionAnswer.expected must list existing options';
+}
+
+/**
+ * Why a pair rating's split doesn't fit its stimuli, or null if it does: every value must be
+ * two different stimulus ids joined by "+", and each respondent needs a pair for `index`.
+ */
+function pairSplitIssue(
+  config: unknown,
+  assignments: { name: string; values: string[]; pick: number }[],
+): string | null {
+  const { assignment, stimuli, index } = config as {
+    assignment?: string;
+    stimuli?: { id: string }[];
+    index?: number;
+  };
+  if (assignment === undefined) return null;
+  const split = assignments.find((a) => a.name === assignment);
+  if (!split) return `pairs from unknown assignment ${assignment}`;
+  if ((index ?? 0) >= split.pick) return `index must be below the ${assignment} pick`;
+  const known = new Set((stimuli ?? []).map((s) => s.id));
+  const bad = split.values.find((value) => {
+    const [a, b, ...rest] = value.split('+');
+    return rest.length > 0 || !a || !b || a === b || !known.has(a) || !known.has(b);
+  });
+  return bad === undefined ? null : `${assignment} value ${bad} is not a pair of stimulus ids`;
 }
