@@ -5,9 +5,13 @@ import { requireAdmin } from '../admin/auth.js';
 import { completesPerDay, counters } from '../stats/fieldwork.js';
 
 const params = z.object({ id: z.uuid() });
+const query = z.object({ includeTest: z.enum(['true', 'false']).default('false') });
 const RECENT = 20;
 
-/** Live fieldwork figures for the dashboard (DSA-605). Test respondents are left out. */
+/**
+ * Live fieldwork figures for the dashboard (DSA-605). Test respondents are left out unless
+ * `?includeTest=true` asks for them (e.g. to follow a test run before going live).
+ */
 export function registerAdminStatsRoutes(
   app: FastifyInstance,
   options: { db: PrismaClient; idleMinutes: number },
@@ -19,12 +23,15 @@ export function registerAdminStatsRoutes(
     { preHandler: requireAdmin(db, 'viewer', idleMinutes) },
     async (request, reply) => {
       const survey = params.safeParse(request.params);
-      if (!survey.success) return reply.code(400).send({ error: 'invalid_request' });
+      const options = query.safeParse(request.query);
+      if (!survey.success || !options.success) {
+        return reply.code(400).send({ error: 'invalid_request' });
+      }
       const surveyId = survey.data.id;
       if ((await db.survey.count({ where: { id: surveyId } })) === 0) {
         return reply.code(404).send({ error: 'survey_not_found' });
       }
-      const real = { surveyId, isTest: false };
+      const real = options.data.includeTest === 'true' ? { surveyId } : { surveyId, isTest: false };
 
       const [groups, completes, quotas, recent] = await Promise.all([
         db.respondent.groupBy({ by: ['status'], where: real, _count: { _all: true } }),

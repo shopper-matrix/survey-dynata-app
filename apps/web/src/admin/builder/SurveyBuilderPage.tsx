@@ -181,7 +181,7 @@ export default function SurveyBuilderPage() {
 
       {tab === 'Dashboard' ? (
         <div role="tabpanel" aria-label="Dashboard" className="mt-6">
-          <DashboardPanel surveyId={id} canEdit={canEdit} />
+          <DashboardPanel surveyId={id} canEdit={canEdit} testing={details.status === 'test'} />
         </div>
       ) : null}
 

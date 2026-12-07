@@ -84,4 +84,31 @@ describe('live dashboard (DSA-605)', () => {
       '/api/admin/surveys/s1/export?format=sav',
     );
   });
+
+  it('shows test respondents on request', async () => {
+    const calls = stubAdminApi({
+      'GET /me': () => ({ body: { email: 'v@x.test', role: 'viewer' } }),
+      'GET /surveys/s1': () => ({ body: details() }),
+      'GET /surveys/s1/stats': () => ({ body: stats(1) }),
+      'GET /surveys/s1/stats\\?includeTest=true': () => ({ body: stats(2) }),
+    });
+    renderBuilder();
+    await userEvent.click(await screen.findByRole('tab', { name: 'Dashboard' }));
+    await userEvent.click(
+      await screen.findByRole('checkbox', { name: 'Include test respondents' }),
+    );
+    expect(await screen.findByText(/including test respondents/)).toBeDefined();
+    expect(calls.map((c) => c.path)).toContain('/surveys/s1/stats?includeTest=true');
+  });
+
+  it('shows test respondents by default while the survey is in test mode', async () => {
+    stubAdminApi({
+      'GET /me': () => ({ body: { email: 'v@x.test', role: 'viewer' } }),
+      'GET /surveys/s1': () => ({ body: details('test') }),
+      'GET /surveys/s1/stats\\?includeTest=true': () => ({ body: stats(2) }),
+    });
+    renderBuilder();
+    await userEvent.click(await screen.findByRole('tab', { name: 'Dashboard' }));
+    expect(await screen.findByText(/including test respondents/)).toBeDefined();
+  });
 });

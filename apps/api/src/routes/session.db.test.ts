@@ -119,9 +119,9 @@ const screen = (response: { json: () => unknown }) => response.json() as ScreenB
 const ids = (items: unknown) =>
   (items as { id: string }[] | undefined)?.map((item) => item.id) ?? [];
 
-async function newSession() {
+async function newSession(data: { panelRespondentId?: string; isTest?: boolean } = {}) {
   const respondent = await db.respondent.create({
-    data: { surveyId, panelRespondentId: `P-${randomUUID()}`, consentedAt: new Date() },
+    data: { surveyId, panelRespondentId: `P-${randomUUID()}`, consentedAt: new Date(), ...data },
   });
   const cookie = `${SESSION_COOKIE}=${app.signCookie(respondent.id)}`;
   return {
@@ -319,6 +319,21 @@ describe('finishing a session (DSA-305)', () => {
     expect(stored.status).toBe('complete');
     const logs = await db.redirectLog.findMany({ where: { respondentId: session.respondent.id } });
     expect(logs).toEqual([expect.objectContaining({ outcome: 'complete', url: redirectUrl })]);
+  });
+
+  it('sends panel respondents of a survey in test mode to the provider, own test links not', async () => {
+    const panel = await newSession({ isTest: true });
+    await answerEverything(panel);
+    const fromPanel = (await finish(panel)).json<{ redirectUrl: string }>().redirectUrl;
+    expect(fromPanel).toContain(
+      `/mock-dynata/end?rst=1&psid=${panel.respondent.panelRespondentId}`,
+    );
+    expect(screen(await panel.get())).toMatchObject({ redirectUrl: fromPanel });
+
+    const own = await newSession({ panelRespondentId: `TEST-${randomUUID()}`, isTest: true });
+    await answerEverything(own);
+    const fromOwn = (await finish(own)).json<{ redirectUrl: string }>().redirectUrl;
+    expect(fromOwn).toMatch(/^\/api\/test-end\?outcome=complete&target=/);
   });
 
   it('is idempotent: refresh and double clicks return the same link, logged once', async () => {
