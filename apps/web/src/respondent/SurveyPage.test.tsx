@@ -226,10 +226,14 @@ describe('SurveyPage languages (DSA-406)', () => {
     });
     render(<SurveyPage />);
     expect(await screen.findByRole('button', { name: 'Starten' })).toBeDefined();
-    expect(document.documentElement.lang).toBe('de');
+    await vi.waitFor(() => {
+      expect(document.documentElement.lang).toBe('de');
+    });
     await userEvent.click(screen.getByRole('button', { name: 'English' }));
     expect(await screen.findByRole('button', { name: 'Start' })).toBeDefined();
-    expect(document.documentElement.lang).toBe('en');
+    await vi.waitFor(() => {
+      expect(document.documentElement.lang).toBe('en');
+    });
     expect(fetchStub).toHaveBeenCalledWith(
       '/api/session/language',
       expect.objectContaining({ body: JSON.stringify({ language: 'en' }) }),
