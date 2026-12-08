@@ -38,6 +38,49 @@ function everyKey<T extends z.ZodType>(keys: string[], value: T) {
 }
 
 const ids = (items: { id: string }[]) => items.map((item) => item.id);
+
+interface GridConfig {
+  rows: { id: string }[];
+  columns: { id: string; onlyOneRow?: boolean | undefined }[];
+  optionalRows: boolean;
+  noneOption?: { label: string } | undefined;
+}
+
+/**
+ * Grid answers: `rows` maps row id → column id(s). Every row, or with optionalRows any
+ * non-empty subset; `none: true` (with an empty `rows`) picks the noneOption instead.
+ * Columns marked onlyOneRow appear in at most one row.
+ */
+function gridAnswer(config: GridConfig, cell: z.ZodType) {
+  const rowIds = ids(config.rows);
+  const rows = config.optionalRows
+    ? z.record(z.string(), cell).superRefine((record, ctx) => {
+        for (const key of Object.keys(record)) {
+          if (!rowIds.includes(key))
+            ctx.addIssue({ code: 'custom', message: `Unknown item ${key}` });
+        }
+      })
+    : everyKey(rowIds, cell);
+  const onlyOne = config.columns.filter((column) => column.onlyOneRow).map((column) => column.id);
+  return z.strictObject({ rows, none: z.literal(true).optional() }).superRefine((answer, ctx) => {
+    const picked = Object.keys(answer.rows).length;
+    if (answer.none === true) {
+      if (!config.noneOption) ctx.addIssue({ code: 'custom', message: 'No none option' });
+      if (picked > 0)
+        ctx.addIssue({ code: 'custom', message: 'The none option cannot be combined' });
+      return;
+    }
+    if (picked === 0) ctx.addIssue({ code: 'custom', message: 'Answer at least one row' });
+    for (const column of onlyOne) {
+      const count = Object.values(answer.rows).filter((value) =>
+        (Array.isArray(value) ? value : [value]).includes(column),
+      ).length;
+      if (count > 1) {
+        ctx.addIssue({ code: 'custom', message: `Column ${column} fits only one row` });
+      }
+    }
+  });
+}
 const inRange = (min: number, max: number) => z.number().min(min).max(max);
 
 /** Zod schema for the answer to a question with this type and (presented) config. */
@@ -79,25 +122,20 @@ export function answerSchema(type: QuestionType, rawConfig: unknown): z.ZodType 
     }
 
     case 'grid_single': {
-      const { rows, columns } = parseQuestionConfig(type, rawConfig);
-      return z.strictObject({
-        rows: everyKey(ids(rows), z.enum(ids(columns) as [string, ...string[]])),
-      });
+      const config = parseQuestionConfig(type, rawConfig);
+      const cell = z.enum(ids(config.columns) as [string, ...string[]]);
+      return gridAnswer(config, cell);
     }
 
     case 'grid_multi': {
-      const { rows, columns } = parseQuestionConfig(type, rawConfig);
-      return z.strictObject({
-        rows: everyKey(
-          ids(rows),
-          z
-            .array(id)
-            .min(1)
-            .superRefine((choices, ctx) => {
-              choiceIds(choices, columns, ctx);
-            }),
-        ),
-      });
+      const config = parseQuestionConfig(type, rawConfig);
+      const cell = z
+        .array(id)
+        .min(1)
+        .superRefine((choices, ctx) => {
+          choiceIds(choices, config.columns, ctx);
+        });
+      return gridAnswer(config, cell);
     }
 
     case 'open_text': {
@@ -231,6 +269,27 @@ export function answerSchema(type: QuestionType, rawConfig: unknown): z.ZodType 
               }
             });
           }),
+      });
+    }
+
+    case 'pair_rating': {
+      // The presented config names the respondent's pair (see the flow engine).
+      const { stimuli, min, max } = parseQuestionConfig(type, rawConfig);
+      const pair = (rawConfig as { pair?: { id: string }[] }).pair;
+      const known = z.enum(ids(stimuli) as [string, ...string[]]);
+      const shown = pair ? z.tuple([z.literal(pair[0]?.id), z.literal(pair[1]?.id)]) : null;
+      return z.strictObject({
+        pair: shown ?? z.tuple([known, known]).refine(([a, b]) => a !== b, 'Two different items'),
+        value: inRange(min, max).int(),
+      });
+    }
+
+    case 'group_naming': {
+      // The presented config carries the respondent's groups (see the flow engine).
+      const { maxLength } = parseQuestionConfig(type, rawConfig);
+      const groups = (rawConfig as { groups?: unknown[] }).groups ?? [];
+      return z.strictObject({
+        names: z.array(z.string().max(maxLength)).length(groups.length),
       });
     }
 

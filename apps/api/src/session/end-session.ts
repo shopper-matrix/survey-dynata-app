@@ -1,6 +1,6 @@
 import type { Prisma, PrismaClient } from '@survey-dynata/shared/db/client';
 import type { EndOutcome, SampleProvider } from '../providers/sample-provider.js';
-import { testEndPageUrl } from '../test-links/test-links.js';
+import { isTestRespondentId, testEndPageUrl } from '../test-links/test-links.js';
 
 /** Many respondents may finish at once and queue on the quota row locks. */
 const TRANSACTION_OPTIONS = { maxWait: 15_000, timeout: 15_000 };
@@ -17,9 +17,18 @@ export type OutcomeHook = (
   outcome: EndOutcome,
 ) => Promise<EndOutcome>;
 
-/** The RedirectLog keeps the provider link; test respondents are shown an internal page. */
-function sessionEnd(outcome: EndOutcome, providerUrl: string, isTest: boolean): SessionEnd {
-  return { outcome, redirectUrl: isTest ? testEndPageUrl(outcome, providerUrl) : providerUrl };
+/**
+ * The RedirectLog keeps the provider link. Our own test links (TEST- ids) end on an internal
+ * page; everyone else goes back to the provider, also while the survey is in test mode, so the
+ * provider's own test run gets its end links.
+ */
+function sessionEnd(
+  outcome: EndOutcome,
+  providerUrl: string,
+  panelRespondentId: string,
+): SessionEnd {
+  const internal = isTestRespondentId(panelRespondentId);
+  return { outcome, redirectUrl: internal ? testEndPageUrl(outcome, providerUrl) : providerUrl };
 }
 
 /**
@@ -44,7 +53,7 @@ export async function endSession(
       where: { respondentId },
       orderBy: { createdAt: 'asc' },
     });
-    if (existing) return sessionEnd(existing.outcome, existing.url, respondent.isTest);
+    if (existing) return sessionEnd(existing.outcome, existing.url, respondent.panelRespondentId);
 
     const final = beforeStore ? await beforeStore(tx, respondent, outcome) : outcome;
     const providerUrl = provider.endLink(respondent, final);
@@ -54,7 +63,7 @@ export async function endSession(
       data: { status: final, endedAt: new Date() },
     });
     await tx.redirectLog.create({ data: { respondentId, outcome: final, url: providerUrl } });
-    return sessionEnd(final, providerUrl, respondent.isTest);
+    return sessionEnd(final, providerUrl, respondent.panelRespondentId);
   }, TRANSACTION_OPTIONS);
 }
 
@@ -66,9 +75,9 @@ export async function storedSessionEnd(
   const log = await db.redirectLog.findFirst({
     where: { respondentId },
     orderBy: { createdAt: 'asc' },
-    include: { respondent: { select: { isTest: true } } },
+    include: { respondent: { select: { panelRespondentId: true } } },
   });
-  return log ? sessionEnd(log.outcome, log.url, log.respondent.isTest) : null;
+  return log ? sessionEnd(log.outcome, log.url, log.respondent.panelRespondentId) : null;
 }
 
 /** Runs hooks in order, each seeing the outcome the previous one returned. */

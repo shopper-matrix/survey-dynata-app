@@ -74,12 +74,16 @@ export function QuestionEditor(props: QuestionEditorProps) {
   const [configText, setConfigText] = useState(pretty(initial?.config ?? TEMPLATES.single_choice));
   const [displayLogicText, setDisplayLogicText] = useState(pretty(initial?.displayLogic));
   const [screenOutText, setScreenOutText] = useState(pretty(initial?.screenOut));
+  const [leadText, setLeadText] = useState(pretty(initial?.leadBySplit));
+  const [panelText, setPanelText] = useState(pretty(initial?.panel));
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
 
   const config = parseJson(configText);
   const displayLogic = parseJson(displayLogicText);
   const screenOut = parseJson(screenOutText);
+  const lead = parseJson(leadText);
+  const panel = parseJson(panelText);
   const expectedIds = attentionExpected
     .split(',')
     .map((id) => id.trim())
@@ -101,6 +105,10 @@ export function QuestionEditor(props: QuestionEditorProps) {
       translations: initial?.translations ?? {},
       ...(displayLogic.value === undefined ? {} : { displayLogic: displayLogic.value }),
       ...(screenOut.value === undefined ? {} : { screenOut: screenOut.value }),
+      ...(lead.value === undefined
+        ? {}
+        : { leadBySplit: lead.value as QuestionInput['leadBySplit'] }),
+      ...(panel.value === undefined ? {} : { panel: panel.value as QuestionInput['panel'] }),
       ...(attentionAnswer ? { attentionAnswer } : {}),
     }),
     [
@@ -112,6 +120,8 @@ export function QuestionEditor(props: QuestionEditorProps) {
       isAttentionCheck,
       displayLogic.value,
       screenOut.value,
+      lead.value,
+      panel.value,
       attentionRow,
       attentionExpected,
       initial,
@@ -122,6 +132,8 @@ export function QuestionEditor(props: QuestionEditorProps) {
     config.error && `Config: ${config.error}`,
     displayLogic.error && `Display logic: ${displayLogic.error}`,
     screenOut.error && `Screen-out: ${screenOut.error}`,
+    lead.error && `Lead text per split: ${lead.error}`,
+    panel.error && `Panel: ${panel.error}`,
     isAttentionCheck && !attentionAnswer && 'Attention check: enter the expected option id(s)',
     ...(parsed.success
       ? []
@@ -323,6 +335,32 @@ export function QuestionEditor(props: QuestionEditorProps) {
                 }}
                 className="font-mono text-sm"
                 placeholder='{ "question": "A2", "op": "lt", "value": 18 }'
+              />
+            </div>
+            <div className="grid gap-2 sm:col-span-2">
+              <Label htmlFor="q-lead">Text above the question, per split (empty = none)</Label>
+              <Textarea
+                id="q-lead"
+                rows={4}
+                value={leadText}
+                onChange={(e) => {
+                  setLeadText(e.target.value);
+                }}
+                className="font-mono text-sm"
+                placeholder='{ "assignment": "SIT", "texts": { "A": "Situation A …", "B": "Situation B …" } }'
+              />
+            </div>
+            <div className="grid gap-2 sm:col-span-2">
+              <Label htmlFor="q-panel">Picture/text kept next to the question (empty = none)</Label>
+              <Textarea
+                id="q-panel"
+                rows={4}
+                value={panelText}
+                onChange={(e) => {
+                  setPanelText(e.target.value);
+                }}
+                className="font-mono text-sm"
+                placeholder='{ "imageUrl": "/media/…", "text": "…" } or { "bySplit": { "assignment": "H3", "variants": { "A": { … } } } }'
               />
             </div>
           </div>

@@ -253,6 +253,24 @@ export const demoBlocks: DemoBlock[] = [
         yAxis: { bottom: 'Treat', top: 'Self-improvement' },
         mobile: 'sliders',
       }),
+      q('C6S', 'mapping', 'Put the bars that belong together into the same group.', {
+        stimuli: products,
+        mobile: 'sorting',
+        groups: { min: 2, max: 4 },
+      }),
+      q('C6N', 'group_naming', 'What would you call these groups?', {
+        source: 'C6S',
+        maxGroups: 4,
+      }),
+      q('C6P', 'pair_rating', 'How similar are these two bars?', {
+        stimuli: products,
+        group: 'demo',
+        index: 0,
+        min: 1,
+        max: 20,
+        lowLabel: 'Very different',
+        highLabel: 'Very similar',
+      }),
       q('C7', 'click_map', 'In a supermarket you do not know, where would you look first?', {
         imageUrl: '/demo/store-layout.svg',
         imageAlt: 'Floor plan of a supermarket with six areas',

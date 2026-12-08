@@ -138,6 +138,10 @@ pnpm --filter @survey-dynata/e2e e2e  # Playwright, every respondent path (start
   condition evaluator live in `packages/shared` (`answers.ts`, `evaluate-condition.ts`).
   API routes are under `/api/…`; the Vite proxy no longer strips the prefix.
   DB tests run one file at a time (`test:db`), since they share one database.
+  `loadFlowSurvey` caches each survey (frozen; never mutate it) until `Survey.contentVersion`
+  changes; database triggers renew it on every block/question/screening-rule change and on
+  language, translations and assignments. New flow-relevant survey columns must be added to
+  the trigger `survey_flow_fields_changed`.
 - Done since (one commit each): 307, 305 core, 308, 601, 602, 309, 606, 607, 401–406, 603, 604, 605, 501, 502, 503, 504, 701, 702.
   Admin UI lives in `apps/web/src/admin/` (builder tabs: Questions / Quotas / Dynata); per-survey
   provider settings come from the optional `SampleProvider.registerAdminRoutes` hook
@@ -164,14 +168,31 @@ pnpm --filter @survey-dynata/e2e e2e  # Playwright, every respondent path (start
   only; `E2E_BASE_URL` targets staging once it exists (DSA-801).
 - Waiting for product-owner input: 703 (needs staging), 801–804 (hosting, region, domain,
   monitoring accounts), 805 (licence, publication approval). Parked: 303, 304, 704.
-- DSA-801 started (product owner, Nov 2026): production runs from `main` on one Hostinger VPS
-  (Ubuntu 24.04 + Docker) at https://serafima.cloud, mock Dynata mode, via `deploy/`
-  (`compose.prod.yaml`: Postgres, API, Caddy for HTTPS). Staging, managed database/region,
-  monitoring and off-site backups are still open (801–803); see `deploy/README.md`.
-- DSA-804 done: `.github/workflows/deploy.yml` deploys `main` after CI passes (backup, build,
-  `/health` check, automatic rollback) via `deploy/deploy.sh`; `deploy/rollback.sh` is the
-  one-step rollback; `docs/runbook.md` covers deploy, rollback, restore and pausing. Needs the
-  `production` environment secrets `DEPLOY_HOST`, `DEPLOY_SSH_KEY`, `DEPLOY_KNOWN_HOSTS`.
+- DSA-801 done as decided by the product owner (Nov 2026): production (`main`,
+  https://serafima.cloud, `/opt/survey`) and staging (`dev`, https://staging.serafima.cloud,
+  `/opt/survey-staging`) run on one Hostinger VPS (Ubuntu 24.04 + Docker), each its own compose
+  stack (`deploy/compose.prod.yaml`, `STACK_NAME`) with its own Postgres and secrets, behind one
+  Caddy edge proxy (`deploy/edge/`). Deviation from the guide: self-hosted Postgres on the VPS,
+  not a managed database. Mock Dynata mode in both.
+- DSA-804 done: `.github/workflows/deploy.yml` deploys after CI passes (`main` → production,
+  `dev` → staging: backup, build, health check, automatic rollback) via `deploy/deploy.sh`;
+  `deploy/rollback.sh` is the one-step rollback; `docs/runbook.md` covers deploy, rollback,
+  restore and pausing. Needs the repository secrets `DEPLOY_HOST`, `DEPLOY_SSH_KEY`,
+  `DEPLOY_KNOWN_HOSTS`.
+- DSA-803 done as decided by the product owner (Nov 2026): instead of automated encrypted
+  off-site backups, `deploy/pull-backup.ps1` (run daily on the owner's computer, by hand or Task
+  Scheduler) makes a fresh dump, downloads it and verifies its checksum; 14 days kept locally.
+  Encryption relies on the local disk. Restore to a scratch database is documented and tested
+  (`docs/runbook.md`).
+- DSA-802 partly done: domain, automatic HTTPS and `/health` live; email uptime alerts via an
+  external monitor on `/health` (setup in `docs/runbook.md`, account owned by the product
+  owner). Sentry is still open.
+- DSA-304 End mode done (product owner chose "Dynata Secured Links (End)", Nov 2026):
+  `DYNATA_SECURITY=end` builds and signs end links in `dynata/end-links.ts` (`endLinkFor`, the
+  only place producing them); entry links are unsigned. End page and quality link
+  (`rst=2&qFlag=1`, `DYNATA_QUALITY_FLAG` default 1) match the links shown in our Dynata
+  project; Dynata's test run must still confirm the signed links are accepted. Start-End stays the default for local/e2e; live Start-End is refused at startup.
+  Still open from 303: `EntryAttempt` logging and per-survey signature switch.
 - DSA-106 open questions (quality-termination link, API limits…) are listed in
   `docs/dynata-integration.md`.
 - Light-mode `--muted-foreground` is darkened to `oklch(0.53 0 0)` (shadcn default 0.556) for WCAG AA.

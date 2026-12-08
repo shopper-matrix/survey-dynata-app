@@ -48,6 +48,63 @@ describe('answerSchema', () => {
     expect(valid('grid_multi', config, { rows: { r1: ['a', 'none'], r2: ['b'] } })).toBe(false);
   });
 
+  it('grids with optional rows, one-row columns and a none option', () => {
+    const funnel = {
+      rows: [
+        { id: 'r1', label: 'R1' },
+        { id: 'r2', label: 'R2' },
+      ],
+      columns: [
+        { id: 'know', label: 'Know' },
+        { id: 'most', label: 'Most', onlyOneRow: true },
+      ],
+      optionalRows: true,
+      noneOption: { label: 'Spontaneous' },
+    };
+    expect(valid('grid_multi', funnel, { rows: { r1: ['know', 'most'] } })).toBe(true);
+    expect(valid('grid_multi', funnel, { rows: { r1: ['most'], r2: ['most'] } })).toBe(false);
+    expect(valid('grid_multi', funnel, { rows: {} })).toBe(false);
+    expect(valid('grid_multi', funnel, { rows: {}, none: true })).toBe(true);
+    expect(valid('grid_multi', funnel, { rows: { r1: ['know'] }, none: true })).toBe(false);
+    expect(valid('grid_multi', funnel, { rows: { r3: ['know'] } })).toBe(false);
+    const ranking = { ...funnel, columns: funnel.columns.map((c) => ({ ...c, onlyOneRow: true })) };
+    expect(valid('grid_single', ranking, { rows: { r1: 'know', r2: 'most' } })).toBe(true);
+    expect(valid('grid_single', ranking, { rows: { r1: 'know', r2: 'know' } })).toBe(false);
+    const strict = { rows: funnel.rows, columns: funnel.columns };
+    expect(valid('grid_multi', strict, { rows: {}, none: true })).toBe(false);
+  });
+
+  it('group naming: one name per shown group, names may be empty', () => {
+    const config = { source: 'E1', groups: [['A'], ['B', 'C']], maxLength: 5 };
+    expect(valid('group_naming', config, { names: ['Süß', ''] })).toBe(true);
+    expect(valid('group_naming', config, { names: ['Süß'] })).toBe(false);
+    expect(valid('group_naming', config, { names: ['Viel zu lang', ''] })).toBe(false);
+  });
+
+  it('pair rating: the shown pair and a whole number on the scale', () => {
+    const stimuli = [
+      { id: 'a', label: 'A' },
+      { id: 'b', label: 'B' },
+      { id: 'c', label: 'C' },
+    ];
+    const config = {
+      stimuli,
+      group: 'g',
+      index: 0,
+      min: 1,
+      max: 20,
+      lowLabel: 'x',
+      highLabel: 'y',
+    };
+    const shown = { ...config, pair: [stimuli[2], stimuli[0]] };
+    expect(valid('pair_rating', shown, { pair: ['c', 'a'], value: 20 })).toBe(true);
+    expect(valid('pair_rating', shown, { pair: ['a', 'c'], value: 5 })).toBe(false);
+    expect(valid('pair_rating', shown, { pair: ['c', 'a'], value: 21 })).toBe(false);
+    expect(valid('pair_rating', config, { pair: ['a', 'a'], value: 3 })).toBe(false);
+    // 3 pictures have 3 pairs: index 3 is not a valid question.
+    expect(() => valid('pair_rating', { ...config, index: 3 }, {})).toThrow();
+  });
+
   it('open text, number, rating: length and range', () => {
     expect(valid('open_text', { minLength: 2, maxLength: 5 }, { text: 'abc' })).toBe(true);
     expect(valid('open_text', { minLength: 2, maxLength: 5 }, { text: ' a ' })).toBe(false);

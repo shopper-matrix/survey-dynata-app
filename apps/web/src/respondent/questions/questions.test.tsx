@@ -76,6 +76,95 @@ describe('question components produce valid answers', () => {
     expect(valid()).toBe(true);
   });
 
+  it('grid multi: a one-row column moves, a missing presupposed column shows a hint', async () => {
+    const { result, valid } = setup('grid_multi', {
+      rows: opts('r1', 'r2'),
+      columns: [
+        { id: 'know', label: 'Know' },
+        { id: 'bought', label: 'Bought', implies: ['know'] },
+        { id: 'most', label: 'Most', onlyOneRow: true },
+      ],
+      optionalRows: true,
+    });
+    await userEvent.click(at(screen.getAllByRole('checkbox', { name: 'Bought' }), 0));
+    expect(screen.getByRole('status').textContent).toContain('“Know”');
+    await userEvent.click(at(screen.getAllByRole('checkbox', { name: 'Know' }), 0));
+    expect(screen.queryByRole('status')).toBeNull();
+    await userEvent.click(at(screen.getAllByRole('checkbox', { name: 'Most' }), 0));
+    await userEvent.click(at(screen.getAllByRole('checkbox', { name: 'Most' }), 1));
+    expect(result.value).toEqual({ rows: { r1: ['bought', 'know'], r2: ['most'] } });
+    expect(valid()).toBe(true);
+  });
+
+  it('grid single as a ranking with a none option', async () => {
+    const { result, valid } = setup('grid_single', {
+      rows: opts('r1', 'r2'),
+      columns: [
+        { id: '1', label: 'First', onlyOneRow: true },
+        { id: '2', label: 'Second', onlyOneRow: true },
+      ],
+      optionalRows: true,
+      noneOption: { label: 'Spontaneous' },
+    });
+    await userEvent.click(at(screen.getAllByRole('radio', { name: 'First' }), 0));
+    await userEvent.click(at(screen.getAllByRole('radio', { name: 'First' }), 1));
+    expect(result.value).toEqual({ rows: { r2: '1' } });
+    expect(valid()).toBe(true);
+    await userEvent.click(screen.getByLabelText('Spontaneous'));
+    expect(result.value).toEqual({ rows: {}, none: true });
+    expect(valid()).toBe(true);
+  });
+
+  it('group naming shows each group with its items and starts with empty names', async () => {
+    const { result, valid } = setup('group_naming', {
+      source: 'E1',
+      groups: [['Snickers', 'Twix'], ['Corny']],
+    });
+    expect(screen.getByText('Twix')).toBeDefined();
+    expect(result.value).toEqual({ names: ['', ''] });
+    await userEvent.type(screen.getByLabelText('Name for group 2'), 'Müsli');
+    expect(result.value).toEqual({ names: ['', 'Müsli'] });
+    expect(valid()).toBe(true);
+  });
+
+  it('grid single as drop-downs lists the answers above and picks per row', async () => {
+    const { result, valid } = setup('grid_single', {
+      rows: opts('r1', 'r2'),
+      columns: opts('a', 'b'),
+      display: 'select',
+    });
+    expect(screen.getAllByRole('listitem').map((item) => item.textContent)).toEqual([
+      '1  Option a',
+      '2  Option b',
+    ]);
+    const selects = screen.getAllByRole('combobox');
+    await userEvent.selectOptions(at(selects, 0), 'b');
+    await userEvent.selectOptions(at(selects, 1), 'a');
+    expect(result.value).toEqual({ rows: { r1: 'b', r2: 'a' } });
+    expect(valid()).toBe(true);
+  });
+
+  it('pair rating shows both pictures with titles and records the response time', () => {
+    const { result, valid } = setup('pair_rating', {
+      stimuli: opts('a', 'b'),
+      group: 'g',
+      index: 0,
+      min: 1,
+      max: 20,
+      lowLabel: 'very different',
+      highLabel: 'very similar',
+      pair: opts('b', 'a'),
+    });
+    expect(screen.getAllByRole('figure').map((figure) => figure.textContent)).toEqual([
+      'Option b',
+      'Option a',
+    ]);
+    fireEvent.change(screen.getByRole('slider'), { target: { value: '17' } });
+    expect(result.value).toEqual({ pair: ['b', 'a'], value: 17 });
+    expect(typeof result.meta?.responseTimeMs).toBe('number');
+    expect(valid()).toBe(true);
+  });
+
   it('grid multi', async () => {
     const { valid } = setup('grid_multi', { rows: opts('r1'), columns: opts('1', '2') });
     await userEvent.click(screen.getByRole('checkbox', { name: 'Option 2' }));

@@ -4,13 +4,21 @@ import { GridMulti, GridSingle } from './GridQuestions';
 import {
   ClickMap,
   ConstantSum,
+  GroupNaming,
   Info,
   Mapping,
   MaxDiff,
   PairedComparison,
   TimedExposure,
 } from './ResearchQuestions';
-import { NumberInput, OpenText, Rating, SemanticDifferential, Slider } from './ScaleQuestions';
+import {
+  NumberInput,
+  OpenText,
+  PairRating,
+  Rating,
+  SemanticDifferential,
+  Slider,
+} from './ScaleQuestions';
 import type { QuestionProps } from './types';
 
 const components: Record<string, ComponentType<QuestionProps>> = {
@@ -30,6 +38,8 @@ const components: Record<string, ComponentType<QuestionProps>> = {
   click_map: ClickMap,
   paired_comparison: PairedComparison,
   timed_exposure: TimedExposure,
+  group_naming: GroupNaming,
+  pair_rating: PairRating,
 };
 
 /** Shows the component for the question's type. */

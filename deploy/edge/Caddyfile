@@ -1,0 +1,45 @@
+# Routes one domain to one app stack (compose project name as argument): survey pictures from the
+# stack's media folder, API routes to its API container, everything else to its web container.
+(app) {
+	encode zstd gzip
+
+	# Survey pictures from <stack dir>/media (deploy/push-media.sh).
+	handle_path /media/* {
+		root * /media/{args[0]}
+		header Cache-Control "public, max-age=86400"
+		file_server
+	}
+
+	@api path /api/* /s/* /mock-dynata/* /health
+	handle @api {
+		reverse_proxy {args[0]}-api-1:3000
+	}
+	handle {
+		reverse_proxy {args[0]}-web-1:80
+	}
+}
+
+www.{$PROD_DOMAIN} {
+	redir https://{$PROD_DOMAIN}{uri} permanent
+}
+
+{$PROD_DOMAIN} {
+	import app survey
+}
+
+{$STAGING_DOMAIN} {
+	header X-Robots-Tag "noindex, nofollow"
+	import app survey-staging
+}
+
+# Other apps on this server share this edge proxy. Keep these blocks: every edge restart from this
+# file would otherwise take them offline.
+# Shopper Observation (see /opt/observer/app/deploy/README.md on the server)
+observer.serafima.cloud {
+	import app observer
+}
+
+# S.M.E.T.A. (smeta.serafima.cloud, stack /opt/smeta)
+smeta.serafima.cloud {
+	import app smeta
+}

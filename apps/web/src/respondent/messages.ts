@@ -32,6 +32,7 @@ export const en = {
   showAgainNotPossible: 'The picture was shown once. Please answer from memory.',
   continue: 'Continue',
   next: 'Next',
+  skip: 'Skip',
   end: {
     complete: { title: 'Thank you!', message: 'Your answers have been saved.' },
     screenout: {
@@ -47,6 +48,15 @@ export const en = {
   redirecting: 'Taking you back to your panel…',
   notRedirected: 'Not taken back automatically?',
   progress: 'Survey progress',
+  language: 'Language',
+  selectPlaceholder: 'Please choose',
+  multipleAnswers: 'Multiple answers possible.',
+  multipleAnswersUpTo: (n: number) => `Up to ${String(n)} answers possible.`,
+  multipleAnswersPerRow: 'Multiple answers per row possible.',
+  groupName: (n: number) => `Name for group ${String(n)}`,
+  groupNameOptional: 'If no name comes to mind, leave the field empty.',
+  impliesHint: (column: string, missing: string[]) =>
+    `Note: you ticked “${column}” but not ${missing.map((m) => `“${m}”`).join(' and ')}. Please check.`,
   invalid: {
     single_choice: 'Please choose one answer.',
     multi_choice: 'Please choose at least one answer.',
@@ -96,6 +106,7 @@ export const de: Messages = {
   showAgainNotPossible: 'Das Bild wurde einmal gezeigt. Bitte antworten Sie aus der Erinnerung.',
   continue: 'Weiter',
   next: 'Weiter',
+  skip: 'Überspringen',
   end: {
     complete: { title: 'Vielen Dank!', message: 'Ihre Antworten wurden gespeichert.' },
     screenout: {
@@ -111,6 +122,15 @@ export const de: Messages = {
   redirecting: 'Sie werden zu Ihrem Panel zurückgeleitet …',
   notRedirected: 'Nicht automatisch weitergeleitet?',
   progress: 'Fortschritt der Umfrage',
+  language: 'Sprache',
+  selectPlaceholder: 'Bitte auswählen',
+  multipleAnswers: 'Mehrfachantworten möglich.',
+  multipleAnswersUpTo: (n: number) => `Bis zu ${String(n)} Antworten möglich.`,
+  multipleAnswersPerRow: 'Mehrere Antworten pro Zeile möglich.',
+  groupName: (n: number) => `Name für Gruppe ${String(n)}`,
+  groupNameOptional: 'Wenn Ihnen kein Name einfällt, lassen Sie das Feld leer.',
+  impliesHint: (column: string, missing: string[]) =>
+    `Hinweis: Sie haben „${column}“ angekreuzt, aber nicht ${missing.map((m) => `„${m}“`).join(' und ')}. Bitte prüfen Sie das.`,
   invalid: {
     single_choice: 'Bitte wählen Sie eine Antwort aus.',
     multi_choice: 'Bitte wählen Sie mindestens eine Antwort aus.',

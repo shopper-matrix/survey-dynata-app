@@ -117,6 +117,20 @@ describe('fieldwork stats (DSA-605)', () => {
     expect(stats.recent[1]?.qualityFlags).toEqual(['speeder']);
   });
 
+  it('includes test respondents on request', async () => {
+    const response = await app.inject({
+      url: `/api/admin/surveys/${surveyId}/stats?includeTest=true`,
+      headers: { cookie },
+    });
+    const stats = response.json<{
+      counters: { starts: number; completes: number };
+      recent: { panelRespondentId: string }[];
+    }>();
+    expect(stats.counters.starts).toBe(6);
+    expect(stats.counters.completes).toBe(3);
+    expect(stats.recent[0]?.panelRespondentId).toBe('TEST-1');
+  });
+
   it('needs an admin session and an existing survey', async () => {
     expect((await app.inject({ url: `/api/admin/surveys/${surveyId}/stats` })).statusCode).toBe(
       401,

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Progress } from '@/components/ui/progress';
 import {
   Table,
@@ -35,15 +36,28 @@ function counterList(c: FieldworkStats['counters']) {
   ];
 }
 
-/** Live fieldwork dashboard (DSA-605); polls the stats endpoint while it is shown. */
-export function DashboardPanel({ surveyId, canEdit }: { surveyId: string; canEdit: boolean }) {
+/**
+ * Live fieldwork dashboard (DSA-605); polls the stats endpoint while it is shown. Test
+ * respondents are left out unless the admin asks for them; while the survey is in test mode
+ * they are shown by default, so a test run can be followed.
+ */
+export function DashboardPanel({
+  surveyId,
+  canEdit,
+  testing,
+}: {
+  surveyId: string;
+  canEdit: boolean;
+  testing: boolean;
+}) {
   const [stats, setStats] = useState<FieldworkStats | null>(null);
   const [failed, setFailed] = useState(false);
+  const [includeTest, setIncludeTest] = useState(testing);
 
   useEffect(() => {
     let active = true;
     const load = () =>
-      adminApi.stats(surveyId).then(
+      adminApi.stats(surveyId, includeTest).then(
         (loaded) => {
           if (!active) return;
           setStats(loaded);
@@ -59,7 +73,7 @@ export function DashboardPanel({ surveyId, canEdit }: { surveyId: string; canEdi
       active = false;
       window.clearInterval(timer);
     };
-  }, [surveyId]);
+  }, [surveyId, includeTest]);
 
   if (!stats) {
     return (
@@ -69,11 +83,22 @@ export function DashboardPanel({ surveyId, canEdit }: { surveyId: string; canEdi
 
   return (
     <section aria-label="Fieldwork" className="grid gap-6">
-      <p className="text-sm text-muted-foreground">
-        Live fieldwork without test respondents · refreshes every 30 s · last update{' '}
-        {new Date(stats.updatedAt).toLocaleTimeString()}
-        {failed ? ' · refresh failed, retrying' : ''}
-      </p>
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+        <p className="text-sm text-muted-foreground">
+          Live fieldwork {includeTest ? 'including' : 'without'} test respondents · refreshes every
+          30 s · last update {new Date(stats.updatedAt).toLocaleTimeString()}
+          {failed ? ' · refresh failed, retrying' : ''}
+        </p>
+        <label className="flex min-h-11 items-center gap-2 text-sm">
+          <Checkbox
+            checked={includeTest}
+            onCheckedChange={(checked) => {
+              setIncludeTest(checked === true);
+            }}
+          />
+          Include test respondents
+        </label>
+      </div>
 
       <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4 xl:grid-cols-7">
         {counterList(stats.counters).map((counter) => (

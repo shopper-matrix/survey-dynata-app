@@ -45,4 +45,18 @@ describe('conditionSchema', () => {
     expect(referencedQuestions(condition)).toEqual(['A6']);
     expect(referencedAssignments(condition)).toEqual(['H3', 'G9']);
   });
+
+  it('negates a condition with "not" and still lists what it refers to', () => {
+    const condition = conditionSchema.parse({
+      not: {
+        any: [
+          { question: 'A9', op: 'in', value: ['1'] },
+          { assignment: 'F', op: 'equals', value: 'f' },
+        ],
+      },
+    });
+    expect(referencedQuestions(condition)).toEqual(['A9']);
+    expect(referencedAssignments(condition)).toEqual(['F']);
+    expect(conditionSchema.safeParse({ not: [] }).success).toBe(false);
+  });
 });

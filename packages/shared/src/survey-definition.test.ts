@@ -107,4 +107,35 @@ describe('surveyDefinitionSchema', () => {
       ),
     ).toContain('Assignment cell: unknown question X1');
   });
+
+  it('accepts pair ratings from a split of stimulus pairs and rejects pairs it cannot show', () => {
+    const withPairs = (values: string[], index = 0) => {
+      const input = definition({ assignments: [{ name: 'K', values, pick: 2 }] });
+      input.blocks[0]?.questions.push({
+        code: 'K1',
+        type: 'pair_rating',
+        text: 'Similar?',
+        config: {
+          stimuli: [
+            { id: 'a', label: 'A' },
+            { id: 'b', label: 'B' },
+            { id: 'c', label: 'C' },
+          ],
+          group: 'K',
+          index,
+          assignment: 'K',
+          min: 0,
+          max: 20,
+          lowLabel: '0',
+          highLabel: '20',
+        },
+      });
+      return messages(input);
+    };
+    expect(withPairs(['a+b', 'a+c', 'b+c'])).not.toContainEqual(expect.stringMatching(/^K1/));
+    expect(withPairs(['a+b', 'a+x', 'b+c'])).toContain(
+      'K1: K value a+x is not a pair of stimulus ids',
+    );
+    expect(withPairs(['a+b', 'a+c', 'b+c'], 2)).toContain('K1: index must be below the K pick');
+  });
 });

@@ -19,6 +19,25 @@ import { questionTranslationsSchema, surveyTranslationsSchema } from './translat
 
 const code = z.string().min(1).max(40);
 
+const panelContent = z.object({
+  text: z.string().min(1).optional(),
+  imageUrl: z.string().min(1).optional(),
+  imageAlt: z.string().min(1).optional(),
+  /** Numbered key below the picture (e.g. the areas of a floor plan). */
+  legend: z.array(z.string().min(1)).min(1).optional(),
+});
+
+/**
+ * Picture and/or text shown next to the question and kept while it is answered: on wide
+ * screens in the left (default) or right half, or above the question (`top`, so a wide table
+ * keeps the full width); always above it on phones. `bySplit` picks the content by the
+ * respondent's split.
+ */
+export const panelSchema = panelContent.extend({
+  placement: z.enum(['left', 'right', 'top']).optional(),
+  bySplit: z.object({ assignment: code, variants: z.record(z.string(), panelContent) }).optional(),
+});
+
 /** A random assignment, e.g. a split cell: each respondent gets `pick` of the `values`. */
 export const assignmentSchema = z
   .object({
@@ -43,6 +62,14 @@ export const questionDefinitionSchema = z
     attentionAnswer: attentionAnswerSchema.optional(),
     /** Show the question only when this matches. */
     displayLogic: conditionSchema.optional(),
+    /**
+     * A lead text above the question that depends on the respondent's split, e.g. the
+     * shopping situation A or B. Translations: labels `lead.<value>`.
+     */
+    leadBySplit: z
+      .object({ assignment: code, texts: z.record(z.string(), z.string().min(1)) })
+      .optional(),
+    panel: panelSchema.optional(),
     /** End the survey as screen-out when this matches. */
     screenOut: conditionSchema.optional(),
     /** Programming notes for what the engine can't express yet. */
@@ -157,14 +184,67 @@ export const surveyDefinitionSchema = z
           ctx.addIssue({ code: 'custom', message: `${question.code}: ${attentionIssue}` });
         }
         const config = question.config as {
-          pipeFrom?: { question: string };
+          pipeFrom?: { question?: string; assignment?: string };
           assignment?: string;
         };
-        if (config.pipeFrom && !codes.has(config.pipeFrom.question)) {
+        const pipe = config.pipeFrom;
+        if (pipe?.question !== undefined && !codes.has(pipe.question)) {
           ctx.addIssue({
             code: 'custom',
-            message: `${question.code}: pipes from unknown question ${config.pipeFrom.question}`,
+            message: `${question.code}: pipes from unknown question ${pipe.question}`,
           });
+        }
+        if (pipe?.assignment !== undefined && !assignments.has(pipe.assignment)) {
+          ctx.addIssue({
+            code: 'custom',
+            message: `${question.code}: pipes from unknown assignment ${pipe.assignment}`,
+          });
+        }
+        const panelSplit = question.panel?.bySplit;
+        if (panelSplit) {
+          const split = definition.assignments.find((a) => a.name === panelSplit.assignment);
+          const missing = split?.values.filter((value) => !(value in panelSplit.variants));
+          if (!split || (missing?.length ?? 0) > 0) {
+            ctx.addIssue({
+              code: 'custom',
+              message: `${question.code}: panel needs a variant for every value of ${panelSplit.assignment}`,
+            });
+          }
+        }
+        const lead = question.leadBySplit;
+        if (lead) {
+          const split = definition.assignments.find((a) => a.name === lead.assignment);
+          if (!split) {
+            ctx.addIssue({
+              code: 'custom',
+              message: `${question.code}: lead text uses unknown assignment ${lead.assignment}`,
+            });
+          } else {
+            for (const value of split.values) {
+              if (!(value in lead.texts)) {
+                ctx.addIssue({
+                  code: 'custom',
+                  message: `${question.code}: lead text missing for ${lead.assignment} = ${value}`,
+                });
+              }
+            }
+          }
+        }
+        if (question.type === 'pair_rating') {
+          const issue = pairSplitIssue(question.config, definition.assignments);
+          if (issue) ctx.addIssue({ code: 'custom', message: `${question.code}: ${issue}` });
+        }
+        if (question.type === 'group_naming') {
+          const source = questions.find(
+            (other) => other.code === (question.config as { source: string }).source,
+          );
+          const axes = source?.config as { xAxis?: unknown } | undefined;
+          if (source?.type !== 'mapping' || axes?.xAxis !== undefined) {
+            ctx.addIssue({
+              code: 'custom',
+              message: `${question.code}: source must be a sorting map (mapping without axes)`,
+            });
+          }
         }
         if (config.assignment && !assignments.has(config.assignment)) {
           ctx.addIssue({
@@ -214,4 +294,29 @@ function attentionAnswerIssue(question: {
   return answer.expected.every((id) => valid.has(id))
     ? null
     : 'attentionAnswer.expected must list existing options';
+}
+
+/**
+ * Why a pair rating's split doesn't fit its stimuli, or null if it does: every value must be
+ * two different stimulus ids joined by "+", and each respondent needs a pair for `index`.
+ */
+function pairSplitIssue(
+  config: unknown,
+  assignments: { name: string; values: string[]; pick: number }[],
+): string | null {
+  const { assignment, stimuli, index } = config as {
+    assignment?: string;
+    stimuli?: { id: string }[];
+    index?: number;
+  };
+  if (assignment === undefined) return null;
+  const split = assignments.find((a) => a.name === assignment);
+  if (!split) return `pairs from unknown assignment ${assignment}`;
+  if ((index ?? 0) >= split.pick) return `index must be below the ${assignment} pick`;
+  const known = new Set((stimuli ?? []).map((s) => s.id));
+  const bad = split.values.find((value) => {
+    const [a, b, ...rest] = value.split('+');
+    return rest.length > 0 || !a || !b || a === b || !known.has(a) || !known.has(b);
+  });
+  return bad === undefined ? null : `${assignment} value ${bad} is not a pair of stimulus ids`;
 }

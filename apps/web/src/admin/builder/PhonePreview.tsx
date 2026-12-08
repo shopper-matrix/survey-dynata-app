@@ -20,7 +20,10 @@ export function PhonePreview({
     <figure className="mx-auto w-full max-w-[375px]">
       <div className="rounded-[2rem] border-8 border-neutral-800 bg-background shadow-lg dark:border-neutral-600">
         <div className="h-[560px] overflow-y-auto px-4 py-6">
-          <h2 id="preview-heading" className="text-lg leading-snug font-semibold">
+          <h2
+            id="preview-heading"
+            className="text-lg leading-snug font-semibold whitespace-pre-line"
+          >
             {question.text}
           </h2>
           <div className="mt-6">

@@ -6,3 +6,8 @@ allowBuilds:
   '@prisma/engines': true
   esbuild: true
   prisma: true
+# Patched transitive dependencies (pnpm audit): cross-spawn via prisma and shadcn,
+# effect via @prisma/config. Remove once those packages require the fixed versions.
+overrides:
+  cross-spawn@7: ^7.1.1
+  effect@3: ^3.22.1

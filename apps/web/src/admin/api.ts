@@ -37,6 +37,8 @@ export type QuotaInput = NonNullable<SurveyDefinitionInput['quotas']>[number];
 export interface DynataSettings {
   projectId: string | null;
   mode: 'mock' | 'live';
+  /** The Dynata project's security mode (server setting DYNATA_SECURITY). */
+  security: 'end' | 'start-end';
   keyConfigured: boolean;
 }
 
@@ -163,7 +165,8 @@ export const adminApi = {
       withConfirm(`${survey(id)}/quotas/${encodeURIComponent(name)}`, confirm),
     ),
 
-  stats: (id: string) => request<FieldworkStats>('GET', `${survey(id)}/stats`),
+  stats: (id: string, includeTest = false) =>
+    request<FieldworkStats>('GET', `${survey(id)}/stats${includeTest ? '?includeTest=true' : ''}`),
   testLinks: (id: string, count: number) =>
     request<{ links: string[] }>('POST', `${survey(id)}/test-links`, { count }),
   deleteTestData: (id: string) => request<{ deleted: number }>('DELETE', `${survey(id)}/test-data`),

@@ -14,6 +14,20 @@ export interface FlowQuestion {
   /** Screening rules: the respondent is screened out when one matches after answering. */
   screenOutRules: Condition[];
   translations: QuestionTranslations;
+  leadBySplit: { assignment: string; texts: Record<string, string> } | null;
+  panel: Panel | null;
+}
+
+export interface PanelContent {
+  text?: string;
+  imageUrl?: string;
+  imageAlt?: string;
+  legend?: string[];
+  placement?: 'left' | 'right' | 'top';
+}
+
+export interface Panel extends PanelContent {
+  bySplit?: { assignment: string; variants: Record<string, PanelContent> };
 }
 
 export interface FlowBlock {
@@ -34,6 +48,8 @@ export interface FlowSurvey {
   id: string;
   /** Main language; translations add others. */
   language: string;
+  /** Languages respondents can choose: the main language first, then the translations. */
+  languages: string[];
   blocks: FlowBlock[];
   assignments: FlowAssignment[];
 }
@@ -56,6 +72,10 @@ export interface RespondentState {
 export interface PresentedQuestion {
   code: string;
   type: QuestionType;
+  /** Text above the question that depends on the respondent's split. */
+  lead?: string;
+  /** Picture and/or text kept next to the question. */
+  panel?: PanelContent;
   text: string;
   config: Record<string, unknown>;
 }

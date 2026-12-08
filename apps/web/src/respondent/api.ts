@@ -14,13 +14,30 @@ export interface Welcome {
 export interface PresentedQuestion {
   code: string;
   type: string;
+  /** Text above the question that depends on the respondent's split. */
+  lead?: string;
+  /** Picture and/or text kept next to the question. */
+  panel?: {
+    text?: string;
+    imageUrl?: string;
+    imageAlt?: string;
+    /** Numbered key below the picture. */
+    legend?: string[];
+    placement?: 'left' | 'right' | 'top';
+  };
   text: string;
   config: Record<string, unknown>;
 }
 
 export type Screen =
-  | { done: false; language?: string; welcome: Welcome }
-  | { done: false; language?: string; question: PresentedQuestion; progress: number }
+  | { done: false; language?: string; languages?: string[]; welcome: Welcome }
+  | {
+      done: false;
+      language?: string;
+      languages?: string[];
+      question: PresentedQuestion;
+      progress: number;
+    }
   | { done: true; outcome?: string; redirectUrl?: string };
 
 export class ApiError extends Error {
@@ -57,4 +74,5 @@ export const sessionApi = {
       ...(honeypot ? { hp: honeypot } : {}),
     }),
   finish: () => call('finish', {}),
+  language: (language: string) => call('language', { language }),
 };

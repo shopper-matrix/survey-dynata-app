@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SurveyPage } from './SurveyPage';
@@ -144,6 +144,36 @@ describe('SurveyPage flow (DSA-404)', () => {
   });
 });
 
+describe('SurveyPage skippable open question', () => {
+  it('offers Skip only when the server allows it, and sends an empty answer', async () => {
+    const open = (skippable: boolean) => ({
+      done: false,
+      progress: 50,
+      question: {
+        code: 'D1',
+        type: 'open_text',
+        text: 'Warum?',
+        config: {
+          minLength: skippable ? 0 : 1,
+          maxLength: 100,
+          ...(skippable ? { skippable } : {}),
+        },
+      },
+    });
+    const fetchStub = stubApi({ questions: open(true), answers: open(false) });
+    render(<SurveyPage />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Skip' }));
+    const calls = fetchStub.mock.calls as unknown as [string, RequestInit][];
+    const [, init] = calls.find(([url]) => url.endsWith('answers')) ?? [];
+    expect(JSON.parse(init?.body as string)).toMatchObject({
+      questionCode: 'D1',
+      value: { text: '' },
+    });
+    expect(await screen.findByRole('heading', { name: 'Warum?' })).toBeDefined();
+    expect(screen.queryByRole('button', { name: 'Skip' })).toBeNull();
+  });
+});
+
 describe('SurveyPage languages (DSA-406)', () => {
   it('shows the interface in the language the server chose', async () => {
     stubApi({
@@ -152,5 +182,142 @@ describe('SurveyPage languages (DSA-406)', () => {
     render(<SurveyPage />);
     expect(await screen.findByRole('button', { name: 'Starten' })).toBeDefined();
     expect(screen.getByText('Etwa 15 Minuten')).toBeDefined();
+  });
+
+  it('offers the survey languages and switches on request', async () => {
+    const fetchStub = stubApi({
+      questions: { ...welcome, language: 'de', languages: ['de', 'en'] },
+      language: { ...welcome, language: 'en', languages: ['de', 'en'] },
+    });
+    render(<SurveyPage />);
+    expect(await screen.findByRole('button', { name: 'Starten' })).toBeDefined();
+    expect(document.documentElement.lang).toBe('de');
+    await userEvent.click(screen.getByRole('button', { name: 'English' }));
+    expect(await screen.findByRole('button', { name: 'Start' })).toBeDefined();
+    expect(document.documentElement.lang).toBe('en');
+    expect(fetchStub).toHaveBeenCalledWith(
+      '/api/session/language',
+      expect.objectContaining({ body: JSON.stringify({ language: 'en' }) }),
+    );
+  });
+
+  it('shows no language switch for a survey in one language', async () => {
+    stubApi({ questions: { ...welcome, language: 'de', languages: ['de'] } });
+    render(<SurveyPage />);
+    expect(await screen.findByRole('button', { name: 'Starten' })).toBeDefined();
+    expect(screen.queryByRole('group', { name: 'Sprache' })).toBeNull();
+  });
+
+  it('shows a question panel with its picture and text', async () => {
+    stubApi({
+      questions: {
+        done: false,
+        progress: 10,
+        question: {
+          code: 'F7a',
+          type: 'single_choice',
+          text: 'Which shelf is fastest?',
+          panel: {
+            imageUrl: '/media/shelves.webp',
+            imageAlt: 'Four shelves',
+            text: 'A: one world',
+          },
+          config: {
+            options: [
+              { id: '1', label: 'A' },
+              { id: '2', label: 'B' },
+            ],
+          },
+        },
+      },
+    });
+    render(<SurveyPage />);
+    expect(await screen.findByRole('img', { name: 'Four shelves' })).toBeDefined();
+    expect(screen.getByText('A: one world')).toBeDefined();
+  });
+
+  it('shows picture cards with their explanation, selectable by tapping the card', async () => {
+    stubApi({
+      questions: {
+        done: false,
+        progress: 10,
+        question: {
+          code: 'F7a',
+          type: 'single_choice',
+          text: 'Which shelf is fastest?',
+          config: {
+            display: 'cards',
+            options: [
+              { id: '1', label: 'A', description: 'One bar world', imageUrl: '/media/a.webp' },
+              { id: '2', label: 'B', description: 'By shelf', imageUrl: '/media/b.webp' },
+            ],
+          },
+        },
+      },
+    });
+    const { container } = render(<SurveyPage />);
+    expect(await screen.findByText('One bar world')).toBeDefined();
+    expect(container.querySelectorAll('img[src^="/media/"]')).toHaveLength(2);
+    await userEvent.click(screen.getByText('By shelf'));
+    expect(screen.getByRole('radio', { name: /B/ }).getAttribute('data-state')).toBe('checked');
+  });
+
+  it('says when more than one answer is allowed, and how many', async () => {
+    const question = (type: string, config: Record<string, unknown>) => ({
+      questions: {
+        done: false,
+        progress: 10,
+        language: 'de',
+        question: { code: 'Q', type, text: 'Frage', config },
+      },
+    });
+    stubApi(question('multi_choice', { options: [{ id: '1', label: 'A' }], maxSelected: 3 }));
+    const { unmount } = render(<SurveyPage />);
+    expect(await screen.findByText('Bis zu 3 Antworten möglich.')).toBeDefined();
+    unmount();
+
+    stubApi(
+      question('grid_multi', {
+        rows: [{ id: 'r', label: 'R' }],
+        columns: [{ id: 'c', label: 'C' }],
+      }),
+    );
+    render(<SurveyPage />);
+    expect(await screen.findByText('Mehrere Antworten pro Zeile möglich.')).toBeDefined();
+  });
+
+  it('lists the numbered key below the panel picture instead of above the drop-downs', async () => {
+    stubApi({
+      questions: {
+        done: false,
+        progress: 10,
+        question: {
+          code: 'F5',
+          type: 'grid_single',
+          text: 'Where do you look first?',
+          panel: {
+            imageUrl: '/media/plan.webp',
+            imageAlt: 'Floor plan',
+            legend: ['Fruit', 'Bread'],
+          },
+          config: {
+            display: 'select',
+            rows: [{ id: 'r', label: 'Protein bars' }],
+            columns: [
+              { id: '1', label: 'Fruit' },
+              { id: '2', label: 'Bread' },
+            ],
+          },
+        },
+      },
+    });
+    render(<SurveyPage />);
+    const key = await screen.findByRole('list');
+    expect(
+      within(key)
+        .getAllByRole('listitem')
+        .map((item) => item.textContent),
+    ).toEqual(['1Fruit', '2Bread']);
+    expect(screen.getByRole('combobox')).toBeDefined();
   });
 });
