@@ -174,6 +174,41 @@ describe('SurveyPage skippable open question', () => {
   });
 });
 
+describe('SurveyPage test respondents', () => {
+  it('lets test respondents end at once and follows the end link', async () => {
+    const replace = vi.fn();
+    vi.stubGlobal('location', { replace });
+    const question = {
+      done: false,
+      progress: 10,
+      test: true,
+      question: { code: 'A1', type: 'single_choice', text: 'Geschlecht', config: { options: [] } },
+    };
+    const fetchStub = stubApi({
+      questions: question,
+      'test-end': { done: true, outcome: 'complete', redirectUrl: '/end?rst=1' },
+    });
+    render(<SurveyPage />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Complete' }));
+    const calls = fetchStub.mock.calls as unknown as [string, RequestInit][];
+    const [, init] = calls.find(([url]) => url.endsWith('test-end')) ?? [];
+    expect(JSON.parse(init?.body as string)).toEqual({ outcome: 'complete' });
+    await vi.waitFor(
+      () => {
+        expect(replace).toHaveBeenCalledWith('/end?rst=1');
+      },
+      { timeout: 3000 },
+    );
+  });
+
+  it('shows no test bar to real respondents', async () => {
+    stubApi({ questions: firstQuestion });
+    render(<SurveyPage />);
+    expect(await screen.findByRole('heading', { name: 'Geschlecht' })).toBeDefined();
+    expect(screen.queryByRole('group', { name: 'Test: end as' })).toBeNull();
+  });
+});
+
 describe('SurveyPage languages (DSA-406)', () => {
   it('shows the interface in the language the server chose', async () => {
     stubApi({

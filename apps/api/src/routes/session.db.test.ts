@@ -113,6 +113,7 @@ afterAll(async () => {
 interface ScreenBody {
   done: boolean;
   progress?: number;
+  test?: boolean;
   question?: { code: string; config: Record<string, unknown> };
 }
 const screen = (response: { json: () => unknown }) => response.json() as ScreenBody;
@@ -126,6 +127,13 @@ async function newSession(data: { panelRespondentId?: string; isTest?: boolean }
   const cookie = `${SESSION_COOKIE}=${app.signCookie(respondent.id)}`;
   return {
     respondent,
+    testEnd: (outcome: string) =>
+      app.inject({
+        method: 'POST',
+        url: '/api/session/test-end',
+        headers: { cookie },
+        payload: { outcome },
+      }),
     get: () => app.inject({ method: 'GET', url: '/api/session/questions', headers: { cookie } }),
     answer: (questionCode: string, value: unknown, responseTimeMs?: number) =>
       app.inject({
@@ -513,6 +521,30 @@ describe('languages (DSA-406)', () => {
     expect((await switchTo('fr')).statusCode).toBe(400);
     const stored = await db.respondent.findUniqueOrThrow({ where: { id: respondent.id } });
     expect(stored.language).toBe('de');
+  });
+});
+
+describe('ending a test respondent at once', () => {
+  it('marks test screens and ends with the chosen outcome through the signed end link', async () => {
+    const tester = await newSession({ isTest: true });
+    expect(screen(await tester.get()).test).toBe(true);
+
+    const ended = await tester.testEnd('complete');
+    expect(ended.statusCode).toBe(200);
+    const body = ended.json<{ done: boolean; outcome: string; redirectUrl: string }>();
+    expect(body).toMatchObject({ done: true, outcome: 'complete' });
+    expect(hasValidSignature(body.redirectUrl, dynata.secret)).toBe(true);
+    const stored = await db.respondent.findUniqueOrThrow({ where: { id: tester.respondent.id } });
+    expect(stored.status).toBe('complete');
+    // Ending again returns the same link instead of a second outcome.
+    expect((await tester.testEnd('screenout')).json()).toMatchObject({ outcome: 'complete' });
+  });
+
+  it('refuses real respondents and unknown outcomes', async () => {
+    const real = await newSession();
+    expect(screen(await real.get()).test).toBeUndefined();
+    expect((await real.testEnd('complete')).statusCode).toBe(403);
+    expect((await (await newSession({ isTest: true })).testEnd('paid')).statusCode).toBe(400);
   });
 });
 
