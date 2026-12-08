@@ -37,8 +37,12 @@ export type Screen =
       languages?: string[];
       question: PresentedQuestion;
       progress: number;
+      /** A test respondent: may end at once with any outcome. */
+      test?: boolean;
     }
   | { done: true; outcome?: string; redirectUrl?: string };
+
+export type TestOutcome = 'complete' | 'screenout' | 'overquota' | 'quality';
 
 export class ApiError extends Error {
   constructor(
@@ -75,4 +79,5 @@ export const sessionApi = {
     }),
   finish: () => call('finish', {}),
   language: (language: string) => call('language', { language }),
+  testEnd: (outcome: TestOutcome) => call('test-end', { outcome }),
 };

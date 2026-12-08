@@ -6,6 +6,7 @@ import { EndView } from './EndView';
 import { LanguageSwitch } from './LanguageSwitch';
 import { messagesFor } from './messages';
 import { QuestionView } from './QuestionView';
+import { TestEndBar } from './TestEndBar';
 import { WelcomeView } from './WelcomeView';
 
 /**
@@ -148,7 +149,22 @@ export function SurveyPage() {
       <QuestionView
         key={question.code}
         question={question}
-        aside={languageSwitch}
+        aside={
+          screen.test ? (
+            <div className="flex flex-wrap items-center justify-end gap-3">
+              <TestEndBar
+                t={t}
+                busy={busy}
+                onEnd={(outcome) => {
+                  void run(() => sessionApi.testEnd(outcome));
+                }}
+              />
+              {languageSwitch}
+            </div>
+          ) : (
+            languageSwitch
+          )
+        }
         progress={screen.progress}
         busy={busy}
         error={error}

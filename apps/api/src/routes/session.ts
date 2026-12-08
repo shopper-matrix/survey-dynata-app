@@ -22,6 +22,11 @@ const startBodySchema = z.strictObject({ botCheckToken: z.string().max(4096).opt
 
 const languageBodySchema = z.strictObject({ language: z.string().min(2).max(10) });
 
+/** Test respondents may end at once with any outcome, e.g. to check the provider's end links. */
+const testEndBodySchema = z.strictObject({
+  outcome: z.enum(['complete', 'screenout', 'overquota', 'quality']),
+});
+
 const answerBodySchema = z.strictObject({
   questionCode: z.string().min(1),
   value: z.unknown(),
@@ -43,9 +48,10 @@ export interface SessionRouteOptions {
 }
 
 /** The next screen, with the language the respondent sees it in (for the interface texts). */
-function screenResponse(step: FlowStep, language: string, languages: string[]) {
+function screenResponse(step: FlowStep, language: string, languages: string[], test: boolean) {
   if (step.kind === 'screen') {
-    return { done: false, language, languages, question: step.question, progress: step.progress };
+    const screen = { done: false, language, languages, question: step.question };
+    return { ...screen, progress: step.progress, ...(test ? { test } : {}) };
   }
   return { done: true };
 }
@@ -77,6 +83,7 @@ export function registerSessionRoutes(app: FastifyInstance, options: SessionRout
             consentedAt: true,
             language: true,
             qualityFlags: true,
+            isTest: true,
           },
         })
       : null;
@@ -125,7 +132,12 @@ export function registerSessionRoutes(app: FastifyInstance, options: SessionRout
 
     const survey = await loadFlowSurvey(db, respondent.surveyId);
     const walk = await resolveWalk(db, survey, await loadRespondentState(db, respondent));
-    return screenResponse(walk.step, respondent.language ?? survey.language, survey.languages);
+    return screenResponse(
+      walk.step,
+      respondent.language ?? survey.language,
+      survey.languages,
+      respondent.isTest,
+    );
   });
 
   /** Switches the language of an unfinished session; returns the current screen in it. */
@@ -143,7 +155,8 @@ export function registerSessionRoutes(app: FastifyInstance, options: SessionRout
 
     if (!respondent.consentedAt) return welcome(respondent.surveyId, language);
     const state = await loadRespondentState(db, { ...respondent, language });
-    return screenResponse((await resolveWalk(db, survey, state)).step, language, survey.languages);
+    const { step } = await resolveWalk(db, survey, state);
+    return screenResponse(step, language, survey.languages, respondent.isTest);
   });
 
   /** Accepts the welcome screen after the bot check; returns the first question. */
@@ -164,7 +177,12 @@ export function registerSessionRoutes(app: FastifyInstance, options: SessionRout
     }
     const survey = await loadFlowSurvey(db, respondent.surveyId);
     const walk = await resolveWalk(db, survey, await loadRespondentState(db, respondent));
-    return screenResponse(walk.step, respondent.language ?? survey.language, survey.languages);
+    return screenResponse(
+      walk.step,
+      respondent.language ?? survey.language,
+      survey.languages,
+      respondent.isTest,
+    );
   });
 
   /** Declining on the welcome screen ends the survey as a screen-out. */
@@ -240,7 +258,19 @@ export function registerSessionRoutes(app: FastifyInstance, options: SessionRout
       (await resolveWalk(db, survey, state)).step,
       respondent.language ?? survey.language,
       survey.languages,
+      respondent.isTest,
     );
+  });
+
+  /** Ends a test respondent at once with the chosen outcome, through the normal end link. */
+  app.post('/api/session/test-end', async (request, reply) => {
+    const respondent = await sessionRespondent(request);
+    if (!respondent) return fail(reply, 401, 'no_session');
+    if (!respondent.isTest) return fail(reply, 403, 'not_a_test_respondent');
+    if (respondent.status !== 'started') return finished(reply, respondent.id);
+    const body = testEndBodySchema.safeParse(request.body);
+    if (!body.success) return fail(reply, 400, 'invalid_request');
+    return { done: true, ...(await endSession(db, provider, respondent.id, body.data.outcome)) };
   });
 
   /** Ends a respondent who answered everything; idempotent (same link on every call). */

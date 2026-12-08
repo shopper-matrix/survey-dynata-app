@@ -33,6 +33,13 @@ export const en = {
   continue: 'Continue',
   next: 'Next',
   skip: 'Skip',
+  testEnd: {
+    label: 'Test: end as',
+    complete: 'Complete',
+    screenout: 'Screen-out',
+    overquota: 'Over quota',
+    quality: 'Quality',
+  },
   end: {
     complete: { title: 'Thank you!', message: 'Your answers have been saved.' },
     screenout: {
@@ -107,6 +114,13 @@ export const de: Messages = {
   continue: 'Weiter',
   next: 'Weiter',
   skip: 'Überspringen',
+  testEnd: {
+    label: 'Test: beenden als',
+    complete: 'Complete',
+    screenout: 'Screen-out',
+    overquota: 'Over-Quota',
+    quality: 'Qualität',
+  },
   end: {
     complete: { title: 'Vielen Dank!', message: 'Ihre Antworten wurden gespeichert.' },
     screenout: {
