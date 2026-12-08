@@ -1,5 +1,6 @@
 import { answerSchema, type AnswerValue } from '@survey-dynata/shared';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { Button } from '@/components/ui/button';
 import { ErrorMessage } from '@/components/survey/ErrorMessage';
 import { PrimaryButton } from '@/components/survey/PrimaryButton';
 import { SurveyLayout } from '@/components/survey/SurveyLayout';
@@ -99,18 +100,33 @@ export function QuestionView({
       progress={progress}
       progressLabel={t.progress}
       footer={
-        <PrimaryButton
-          busy={busy}
-          onClick={() => {
-            if (!valid) {
-              setShowError(true);
-              return;
-            }
-            onSubmit(value, meta, honeypot);
-          }}
-        >
-          {t.next}
-        </PrimaryButton>
+        <div className="flex flex-col gap-2 sm:flex-row-reverse sm:items-center sm:justify-end sm:gap-4">
+          <PrimaryButton
+            busy={busy}
+            onClick={() => {
+              if (!valid) {
+                setShowError(true);
+                return;
+              }
+              onSubmit(value, meta, honeypot);
+            }}
+          >
+            {t.next}
+          </PrimaryButton>
+          {question.config.skippable === true ? (
+            <Button
+              variant="ghost"
+              size="lg"
+              className="h-11 w-full sm:w-auto"
+              disabled={busy}
+              onClick={() => {
+                onSubmit({ text: '' }, meta, honeypot);
+              }}
+            >
+              {t.skip}
+            </Button>
+          ) : null}
+        </div>
       }
     >
       <div className={panel ? panelLayout(panel.placement) : ''}>

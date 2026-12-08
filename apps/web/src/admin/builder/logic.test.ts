@@ -46,6 +46,9 @@ describe('builder logic summaries', () => {
     expect(
       describeCondition({ question: 'A2', op: 'between', value: { min: 18, max: 69 } }, labels),
     ).toBe('A2 between 18 and 69');
+    expect(describeCondition({ not: { assignment: 'S', op: 'equals', value: 'A' } }, labels)).toBe(
+      'not (split S is A)',
+    );
   });
 
   it('names the row and the column of a grid condition', () => {

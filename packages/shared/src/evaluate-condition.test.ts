@@ -73,4 +73,9 @@ describe('evaluateCondition', () => {
       }),
     ).toBe(true);
   });
+
+  it('negates a condition with not', () => {
+    expect(check({ not: { assignment: 'cell', op: 'equals', value: 'B' } })).toBe(false);
+    expect(check({ not: { question: 'age', op: 'lt', value: 18 } })).toBe(true);
+  });
 });

@@ -12,6 +12,7 @@ import { loadFlowSurvey, loadRespondentState, surveyLanguages } from '../survey-
 import type { FlowStep } from '../survey-flow/next-screen.js';
 import { presentQuestion } from '../survey-flow/present.js';
 import { resolveWalk } from '../survey-flow/resolve.js';
+import { withSkip } from '../survey-flow/skip.js';
 import type { FlowQuestion, RespondentState } from '../survey-flow/types.js';
 
 // Respondent session API: the server decides what comes next and how the session ends; the
@@ -211,7 +212,7 @@ export function registerSessionRoutes(app: FastifyInstance, options: SessionRout
       if (question.isScreener) return fail(reply, 409, 'screener_locked');
       const presented = presentQuestion(question, state, questions);
       if (presented.kind !== 'question') return fail(reply, 409, 'not_current');
-      config = presented.question.config;
+      config = (await withSkip(db, survey.id, presented.question)).config;
     }
     const value = answerSchema(question.type, config).safeParse(body.data.value);
     if (!value.success) return fail(reply, 400, 'invalid_answer', value.error.issues);

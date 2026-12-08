@@ -144,6 +144,36 @@ describe('SurveyPage flow (DSA-404)', () => {
   });
 });
 
+describe('SurveyPage skippable open question', () => {
+  it('offers Skip only when the server allows it, and sends an empty answer', async () => {
+    const open = (skippable: boolean) => ({
+      done: false,
+      progress: 50,
+      question: {
+        code: 'D1',
+        type: 'open_text',
+        text: 'Warum?',
+        config: {
+          minLength: skippable ? 0 : 1,
+          maxLength: 100,
+          ...(skippable ? { skippable } : {}),
+        },
+      },
+    });
+    const fetchStub = stubApi({ questions: open(true), answers: open(false) });
+    render(<SurveyPage />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Skip' }));
+    const calls = fetchStub.mock.calls as unknown as [string, RequestInit][];
+    const [, init] = calls.find(([url]) => url.endsWith('answers')) ?? [];
+    expect(JSON.parse(init?.body as string)).toMatchObject({
+      questionCode: 'D1',
+      value: { text: '' },
+    });
+    expect(await screen.findByRole('heading', { name: 'Warum?' })).toBeDefined();
+    expect(screen.queryByRole('button', { name: 'Skip' })).toBeNull();
+  });
+});
+
 describe('SurveyPage languages (DSA-406)', () => {
   it('shows the interface in the language the server chose', async () => {
     stubApi({

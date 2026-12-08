@@ -129,6 +129,8 @@ export const questionConfigSchemas = {
   open_text: z.object({
     minLength: z.int().min(0).default(1),
     maxLength: z.int().min(1).max(5000),
+    /** Respondents may skip once this many real respondents gave a non-empty answer. */
+    skippableAfter: z.int().min(1).optional(),
   }),
 
   number: range.and(z.object({ integer: z.boolean().default(true), unit: z.string().optional() })),
@@ -191,6 +193,8 @@ export const questionConfigSchemas = {
     yAxis: z.object({ bottom: text, top: text }).optional(),
     mobile: z.enum(['sorting', 'sliders']),
     groups: z.object({ min: z.int().min(2), max: z.int().min(2) }).optional(),
+    /** Show only some stimuli, e.g. 16 of 34 bars per respondent from a balanced split. */
+    pipeFrom: pipeSchema.optional(),
   }),
 
   /** Click a zone on an image, once per target (e.g. "where do you look for X?"). */

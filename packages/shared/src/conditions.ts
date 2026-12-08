@@ -39,7 +39,11 @@ const assignmentComparisonSchema = z.object({
 export type Comparison = z.infer<typeof comparisonSchema>;
 export type AssignmentComparison = z.infer<typeof assignmentComparisonSchema>;
 export type Condition =
-  Comparison | AssignmentComparison | { all: Condition[] } | { any: Condition[] };
+  | Comparison
+  | AssignmentComparison
+  | { all: Condition[] }
+  | { any: Condition[] }
+  | { not: Condition };
 
 export const conditionSchema: z.ZodType<Condition> = z.lazy(() =>
   z.union([
@@ -47,12 +51,15 @@ export const conditionSchema: z.ZodType<Condition> = z.lazy(() =>
     assignmentComparisonSchema,
     z.object({ all: z.array(conditionSchema).min(1) }),
     z.object({ any: z.array(conditionSchema).min(1) }),
+    /** True when the inner condition is false, e.g. "not in the protein group". */
+    z.object({ not: conditionSchema }),
   ]),
 );
 
 function leaves(condition: Condition): (Comparison | AssignmentComparison)[] {
   if ('all' in condition) return condition.all.flatMap(leaves);
   if ('any' in condition) return condition.any.flatMap(leaves);
+  if ('not' in condition) return leaves(condition.not);
   return [condition];
 }
 

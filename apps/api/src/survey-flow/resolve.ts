@@ -2,6 +2,7 @@ import { randomInt } from 'node:crypto';
 import type { Prisma, PrismaClient } from '@survey-dynata/shared/db/client';
 import { createRandom } from '../lib/random.js';
 import { assign } from './assignments.js';
+import { withSkip } from './skip.js';
 import { rotateBlocks, walkSurvey, type FlowWalk } from './next-screen.js';
 import { BLOCK_ORDER_KEY, type FlowSurvey, type RespondentState } from './types.js';
 
@@ -25,6 +26,12 @@ export async function resolveWalk(
 
   for (;;) {
     const walk = walkSurvey(survey, state);
+    if (walk.step.kind === 'screen') {
+      return {
+        ...walk,
+        step: { ...walk.step, question: await withSkip(db, survey.id, walk.step.question) },
+      };
+    }
     if (walk.step.kind !== 'needs_assignment') return walk;
     const { name } = walk.step;
     const definition = survey.assignments.find((assignment) => assignment.name === name);

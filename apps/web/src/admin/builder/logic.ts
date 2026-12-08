@@ -53,6 +53,7 @@ export function describeCondition(
   if ('any' in condition) {
     return condition.any.map((part) => `(${describeCondition(part, labels)})`).join(' or ');
   }
+  if ('not' in condition) return `not (${describeCondition(condition.not, labels)})`;
   if ('assignment' in condition) {
     const values = Array.isArray(condition.value) ? condition.value : [condition.value];
     return `split ${condition.assignment} is ${values.join(' or ')}`;
@@ -94,6 +95,7 @@ function questionsIn(input: unknown): string[] {
   if (!condition) return [];
   if ('all' in condition) return condition.all.flatMap(questionsIn);
   if ('any' in condition) return condition.any.flatMap(questionsIn);
+  if ('not' in condition) return questionsIn(condition.not);
   return 'question' in condition ? [condition.question] : [];
 }
 

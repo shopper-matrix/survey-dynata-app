@@ -41,6 +41,7 @@ function rowAnswer(answer: unknown, row: string): unknown {
 export function evaluateCondition(condition: Condition, ctx: ConditionContext): boolean {
   if ('all' in condition) return condition.all.every((part) => evaluateCondition(part, ctx));
   if ('any' in condition) return condition.any.some((part) => evaluateCondition(part, ctx));
+  if ('not' in condition) return !evaluateCondition(condition.not, ctx);
 
   if ('assignment' in condition) {
     const assigned = ctx.assignment(condition.assignment);

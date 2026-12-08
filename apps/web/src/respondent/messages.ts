@@ -32,6 +32,7 @@ export const en = {
   showAgainNotPossible: 'The picture was shown once. Please answer from memory.',
   continue: 'Continue',
   next: 'Next',
+  skip: 'Skip',
   end: {
     complete: { title: 'Thank you!', message: 'Your answers have been saved.' },
     screenout: {
@@ -105,6 +106,7 @@ export const de: Messages = {
   showAgainNotPossible: 'Das Bild wurde einmal gezeigt. Bitte antworten Sie aus der Erinnerung.',
   continue: 'Weiter',
   next: 'Weiter',
+  skip: 'Überspringen',
   end: {
     complete: { title: 'Vielen Dank!', message: 'Ihre Antworten wurden gespeichert.' },
     screenout: {
